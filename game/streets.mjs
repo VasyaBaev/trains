@@ -177,7 +177,7 @@ export function cityBlocks(site){
   const {c,s,upper,x0,w,road,put,noise}=site
   const {id}=s
   const {step,paving,walk,back,mix:houses}=districts[id]
-  const pedestrians=[],furniture=[],lanes=[]
+  const pedestrians=[],furniture=[],lanes=[],sideStreets=[]
   const place=(index,a,b,size)=>lot(put,index,a,b,size,'town')
   // Кусты заканчиваются выше нижнего края ячейки. У группы деревьев
   // корни расположены в два ряда, ей оставляем только широкие газоны.
@@ -209,8 +209,12 @@ export function cityBlocks(site){
         }
       }
       drain(c,l+18,curb(l+18,39))
-      // Через квартал у обочины поперечной улицы ждёт экипаж.
-      if(id===9&&i%2===0)furniture.push({kind:'parked',dir:side<0?'NW':'SE',a:a+side*14,b:curb(a,146)})
+      // После высадки машина уезжает в квартал. Следующая прибывает
+      // с дальнего конца переулка, не пересекая встречный поток проспекта.
+      if(id===9&&i%2===0)sideStreets.push({
+        a:a+side*12,b:curb(a+side*12,146),side,
+        depart:1+noise(i,side+31)*12,arrive:52+noise(i,side+47)*24
+      })
       const slots=id===7?2:3,spacing=(step-132)/slots
       for(let k=0;k<=rows;k++){
         for(let j=0;j<slots;j++){
@@ -338,5 +342,5 @@ export function cityBlocks(site){
   }else lanes.push({axis:main,dir:'SW',lane:0,speed:id===8?38:24,period:625,offset:227,vehicle:id===8?9:8})
   c.restore()
   if(id===7||id===8)waterfront(site,pedestrians)
-  return {pedestrians,furniture,lanes}
+  return {pedestrians,furniture,lanes,sideStreets}
 }

@@ -7,7 +7,7 @@ import {Railway,project} from '../game/railway.mjs'
 import {intersects} from '../game/depth.mjs'
 import {surroundings} from '../game/neighborhood.mjs'
 import {boulevardAxis,cityBlocks} from '../game/streets.mjs'
-import {trafficAt,streetLife} from '../game/street-life.mjs'
+import {trafficAt,streetLife,sideTraffic,lampLevel} from '../game/street-life.mjs'
 import {bankAt,riverOffset} from '../game/river.mjs'
 
 const cities=stations.slice(6)
@@ -25,7 +25,7 @@ function scene(s,x0=-360,w=3930){
 const box=(a,b,u,v)=>({a0:a-u,a1:a+u,b0:b-v,b1:b+v})
 const obstacles=({town,props})=>[
   ...props.map(p=>p.foot),
-  ...town.furniture.map(({kind,a,b})=>box(a,b,kind==='bench'?19:kind==='parked'?14:3,kind==='parked'?25:4))
+  ...town.furniture.map(({kind,a,b})=>box(a,b,kind==='bench'?19:3,4))
 ]
 
 test('На изгибах бульвара переулки прорезают водостоки, бордюры оставляют перекрёстки открытыми',()=>{
@@ -139,6 +139,47 @@ test('Колёса остаются в полосе, встречные авто
           assert.ok(Math.abs(other.a-a)>77||separation>=36,label+' — встречный транспорт')
         }
       }
+    }
+  }
+})
+
+test('В Нью-Йорке машины отъезжают от тротуара и прибывают с дальнего конца переулка',()=>{
+  const field=scene(stations[9]),fixed=obstacles(field)
+  const {sideStreets,pedestrians}=field.town
+  assert.ok(sideStreets.length>4)
+  for(const street of sideStreets){
+    const {a,b,depart,arrive,side}=street
+    assert.equal(sideTraffic(street,0).b,b)
+    assert.equal(sideTraffic(street,arrive).b,b)
+    assert.equal(sideTraffic(street,(depart+arrive)/2),null)
+    assert.equal(sideTraffic(street,depart+3).b,b+side*90)
+    assert.equal(sideTraffic(street,arrive-3).b,b+side*90)
+    assert.notEqual(sideTraffic(street,0).dir,sideTraffic(street,arrive).dir)
+    for(let time=0;time<80;time+=.23){
+      const p=sideTraffic(street,time)
+      if(!p)continue
+      const bounds=box(p.a,p.b,14,25)
+      assert.equal(p.a,a)
+      assert.ok(Math.abs(p.b-b)<=730)
+      assert.ok(!fixed.some(o=>intersects(bounds,o)),'дом или фонарь '+a+', '+p.b)
+      for(const {move,offset} of pedestrians){
+        const q=move(time+offset)
+        assert.ok(!intersects(bounds,box(q.a,q.b,4,4)),'пешеход '+a+', '+p.b)
+      }
+    }
+  }
+})
+
+test('Уличные фонари плавно включаются по кварталам и гаснут без скачка на стыке цикла',()=>{
+  const lamps=scene(stations[9]).town.furniture.filter(f=>f.kind==='lamp')
+  assert.ok(new Set(lamps.map(({a,b})=>lampLevel(a,b,4))).size>2)
+  for(const {a,b} of lamps){
+    assert.equal(lampLevel(a,b,0),0)
+    assert.equal(lampLevel(a,b,12),1)
+    assert.equal(lampLevel(a,b,40),0)
+    for(let frame=0;frame<=48*30;frame++){
+      const delta=lampLevel(a,b,(frame+1)/30)-lampLevel(a,b,frame/30)
+      assert.ok(Math.abs(delta)<.017)
     }
   }
 })

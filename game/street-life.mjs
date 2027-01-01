@@ -1,10 +1,30 @@
-import {crossX,project} from './railway.mjs'
+import {crossX,project,smooth} from './railway.mjs'
 import {support} from './depth.mjs'
 import {drawWalker} from './walkers.mjs'
 import {drawMotorcar} from './motorcars.mjs'
 import {drawVehicle} from './actors.mjs'
 
-function lamp(c,x,y){
+// Время смены останавливает и свет, и колёса. Соседние кварталы загораются
+// последовательно, оба плафона на одной стойке светят вместе.
+export function lampLevel(a,b,time){
+  const delay=3+2*Math.sin(a/530+b/210)
+  const phase=time%48-delay
+  return smooth(phase/3)*(1-smooth((phase-21)/4))
+}
+
+function glow(c,x,y,r,level){
+  c.save()
+  c.globalAlpha*=level
+  const light=c.createRadialGradient(x,y,0,x,y,r)
+  light.addColorStop(0,'#fff9b9')
+  light.addColorStop(.42,'#ffd66295')
+  light.addColorStop(1,'#ffc25300')
+  c.fillStyle=light
+  c.fillRect(x-r,y-r,r*2,r*2)
+  c.restore()
+}
+
+function lamp(c,x,y,level){
   c.translate(x,y)
   const box=(u,v,w,h,color)=>{c.fillStyle=color;c.fillRect(u,v,w,h)}
   const iron='#263d3c'
@@ -22,9 +42,16 @@ function lamp(c,x,y){
     c.strokeStyle=iron;c.lineWidth=3.3;c.stroke()
     box(u-3,v-3,6,3,iron)
     c.beginPath();c.arc(u,v-7,5.4,0,Math.PI*2)
-    c.fillStyle='#ffe29d';c.fill();c.strokeStyle=iron;c.lineWidth=1.6;c.stroke()
+    c.fillStyle='#afc5c4';c.fill();c.strokeStyle=iron;c.lineWidth=1.6;c.stroke()
+    if(level){
+      c.save()
+      c.globalAlpha*=level
+      c.fillStyle='#ffdf7b';c.fill()
+      c.restore()
+      glow(c,u,v-7,19,level*.87)
+    }
     c.beginPath();c.arc(u-1.2,v-8,3,0,Math.PI*2)
-    c.fillStyle='#fffbe0';c.fill()
+    c.fillStyle=level>.02?'#fffde5':'#e1eeee';c.fill()
     box(u-4,v-13,8,2,iron)
     box(u-1,v-15,2,2,iron)
   }
@@ -79,6 +106,18 @@ export function trafficAt(lanes,left,right,time){
   return result
 }
 
+// У стоянки скорость меняется линейно. Оставляем свободный интервал
+// между отъездом и встречным рейсом, чтобы не разворачивать кузов на месте.
+export function sideTraffic(street,time){
+  const {a,b,side,depart,arrive}=street
+  const entering=time>=(depart+arrive)/2
+  const t=Math.max(0,entering?arrive-time:time-depart)
+  const distance=45*(t<2?t*t/4:t-1)
+  if(distance>730)return null
+  const dir=(entering?-side:side)>0?'SE':'NW'
+  return {a,b:b+side*distance,dir,distance:entering?-distance:distance}
+}
+
 export function streetLife(c,art,scene,time,reduced,center,half,visible,enqueue){
   const t=reduced?0:time
   for(const {move,offset,id,size} of scene.pedestrians){
@@ -88,16 +127,29 @@ export function streetLife(c,art,scene,time,reduced,center,half,visible,enqueue)
     if(reduced)p.walking=false
     enqueue(support(xy,4,4,size),()=>drawWalker(c,art.walkers,id,p,size,t))
   }
-  for(const {a,b,kind,dir,end} of scene.furniture){
+  for(const street of scene.sideStreets??[]){
+    const car=sideTraffic(street,t)
+    if(!car)continue
+    const [x,y]=project(car.a,car.b)
+    if(visible(x,y,76))enqueue(support([x,y],25,14,56,Math.PI/2),
+      ()=>drawMotorcar(c,art.motorcars,car.dir,x,y,69,car.distance))
+  }
+  for(const {a,b,kind,end} of scene.furniture){
     const [x,y]=project(a,b)
     if(!visible(x,y,75))continue
     if(kind==='rail'){
       const [dx,dy]=project(72,end-b)
       enqueue(support([x+dx/2,y+dy/2],36,2,20,Math.atan2(end-b,72)),()=>railing(c,x,y,dx,dy))
-    }else if(kind==='parked'){
-      enqueue(support([x,y],25,14,56,Math.PI/2),()=>drawMotorcar(c,art.motorcars,dir,x,y,69))
     }else if(kind==='lamp'){
-      enqueue(support([x,y],4,4,65),()=>lamp(c,x,y))
+      const level=lampLevel(a,b,t)
+      if(level&&c){
+        // Рисуем свет на тротуаре до проходящих по нему людей.
+        c.save()
+        c.transform(1,-.5,crossX,1-crossX/2,x,y)
+        glow(c,0,0,27,level*.6)
+        c.restore()
+      }
+      enqueue(support([x,y],4,4,65),()=>lamp(c,x,y,level))
     }else enqueue(support([x,y],20,5,30),()=>bench(c,x,y))
   }
   for(const {x,y,vehicle,dir,distance,angle} of trafficAt(scene.lanes,center-half,center+half,t)){
