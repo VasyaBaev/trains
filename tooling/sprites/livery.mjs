@@ -318,12 +318,24 @@ export function paintBody(c,art,part){
   if(id===0){
     // Atlantic — вертикальный котёл, латунная рама и открытая площадка.
     for(let u=-30;u<32;u+=5)stroke([u,-14,16],[u,14,16],'#e5b56766',1)
-    box(15,28,9,16,24,'#633521','#b56730')
-    outline(16,27,9,18,24)
-    box(14,28,9,24,26,'#5c2215','#943e21')
-    pipe([22,-7,26],[22,-7,52],3)
+    const topRail=55
+    function frame(v){
+      for(const u of [-28,28]){
+        pipe([u,v,16],[u,v,topRail],2.4)
+        pipe([u,v,17],[u,v,19],4)
+        pipe([u,v,topRail-3],[u,v,topRail-1],4)
+      }
+      pipe([-28,v,topRail],[28,v,topRail],3.6)
+    }
+    // Дальняя стенка рамы проходит за котлом и рабочим местом.
+    frame(-12)
+    pipe([28,-12,topRail],[28,12,topRail],3.5)
+    pipe([22,-7,24],[22,-7,topRail],3)
+    box(13,26,11,16,22,'#633521','#b56730')
+    outline(14,25,11,18,22)
+    box(12,26,11,22,24,'#5c2215','#943e21')
     pipe([8,5,16],[9,5,30],1.8)
-    driver(c,art,part,p,18,4,26)
+    driver(c,art,part,p,18,8,24)
     const [x,y]=p(-12,0,18)
     const width=15.2*scale,top=p(-12,0,51)[1]
     for(const z of [18,23,36,46,50]){
@@ -341,14 +353,9 @@ export function paintBody(c,art,part){
       c.strokeStyle=brass;c.lineWidth=3.5;c.stroke()
       c.strokeStyle=gold;c.lineWidth=2;c.stroke()
     }
-    for(const v of [-12,12])for(const u of [-28,27]){
-      pipe([u,v,16],[u,v,52],2.4)
-      pipe([u,v,17],[u,v,19],4)
-      pipe([u,v,49],[u,v,51],4)
-    }
-    for(const v of [-12,12])pipe([-28,v,52],[27,v,52],3.6)
-    for(const u of [-28,5,27])pipe([u,-12,52],[u,12,52],3.5)
-    pipe([7,0,53],[27,0,53],4)
+    for(const u of [-28,5])pipe([u,-12,topRail],[u,12,topRail],3.5)
+    pipe([5,0,topRail],[28,0,topRail],4)
+    frame(12)
     pipe([-24,9,18],[-24,9,37],2)
     pipe([-24,9,37],[-19,9,37],2)
     pipe([-27,12,18],[25,12,18],2)
@@ -359,6 +366,14 @@ export function paintBody(c,art,part){
   }else{
     if(!west&&id>=2)pilot()
     if(!west&&id!==1)cabin()
+    if(id===1){
+      // John Bull — открытая лавка позади горизонтального котла.
+      // При виде спереди котёл заслоняет ноги и передний край лавки.
+      for(const v of [-13,13])pipe([30,v,17],[30,v,33],1.5)
+      pipe([30,-13,33],[30,13,33],2)
+      box(18,30,9,18,26,'#964825','#ce8239')
+      driver(c,art,part,p,23,5,26)
+    }
     if(west)box(26,31,3.8,39,48,'#ad5524',gold)
     box(west?-10:-24,west?24:10,6,17,24,body,body)
     barrel(west?-11:-27,west?27:11,32,12.65,body,[-21,-9,5,18].filter(u=>west?u>=-11:u<=11))
@@ -366,10 +381,7 @@ export function paintBody(c,art,part){
       print(c,art,0,...p(sign*u,0,43),(u===4?11.4:8.7)*scale,.87)
     }
     if(id===1){
-      box(18,30,9,18,26,'#964825','#ce8239')
-      pipe([30,-13,33],[30,13,33],2)
-      driver(c,art,part,p,23,5,26)
-      for(const u of [12,30])pipe([u,13,17],[u,13,29],1.5)
+      pipe([12,13,17],[12,13,29],1.5)
       pipe([12,13,29],[30,13,29],1.7)
     }
     pipe([-25*sign,11,31],[10*sign,11,31],1.67)
