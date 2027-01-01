@@ -43,6 +43,10 @@ npm run build
 
 Open the address printed by the first command. Use a second terminal for tests and the static build in `dist/`. Contributions to animation, accessibility, translations, controls and station layouts are welcome. See [how to contribute](CONTRIBUTING.md).
 
+## Get in touch
+
+Follow the game's creator on [LinkedIn](https://www.linkedin.com/in/vasiliibaev/) or [X (Twitter)](https://twitter.com/Vasya_Baev). Have an idea for a station or spotted a bug? [Open an issue](https://github.com/VasyaBaev/trains/issues) so other players and contributors can join the discussion.
+
 ## License
 
 The [MIT License](LICENSE) covers the code, documentation and original game content. You can build your own stations, host a fork and distribute modified versions, including commercially. Keep the copyright and permission notices with all copies or substantial portions of the game. Third-party audio and the font retain [their own licenses](CREDITS.md).
