@@ -9,6 +9,10 @@ Two whistles, one switch. A freight train needs Bay 2. The passenger train right
 
 [English](https://vasyabaev.github.io/trains/?lang=en) · [Русский](https://vasyabaev.github.io/trains/?lang=ru) · [Deutsch](https://vasyabaev.github.io/trains/?lang=de) · [Español](https://vasyabaev.github.io/trains/?lang=es) · [Français](https://vasyabaev.github.io/trains/?lang=fr)
 
+[Tiếng Việt](https://vasyabaev.github.io/trains/?lang=vi) · [ไทย](https://vasyabaev.github.io/trains/?lang=th) · [हिन्दी](https://vasyabaev.github.io/trains/?lang=hi) · [Türkçe](https://vasyabaev.github.io/trains/?lang=tr) · [العربية](https://vasyabaev.github.io/trains/?lang=ar)
+
+[简体中文](https://vasyabaev.github.io/trains/?lang=zh) · [한국어](https://vasyabaev.github.io/trains/?lang=ko) · [日本語](https://vasyabaev.github.io/trains/?lang=ja) · [Bahasa Melayu](https://vasyabaev.github.io/trains/?lang=ms) · [Bahasa Indonesia](https://vasyabaev.github.io/trains/?lang=id)
+
 **Best on a tablet** in landscape at 1024 × 768 or portrait at 768 × 1024. You can also play with a mouse or on a phone. No account or installation needed. The game remembers your progress, sound and language in this browser when storage is available.
 
 ## Your first shift

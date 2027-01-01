@@ -23,7 +23,7 @@ The tests use Node’s built-in runner. To work on a single part of the game, tr
 | Track geometry or platform clearance | [Railway](game/railway.mjs) and [platforms](game/platforms.mjs) | [Clearance](tests/clearance.test.mjs) |
 | Wheel motion, steam or an object hidden behind the wrong sprite | [Rolling stock](game/rolling.mjs), [steam](game/steam.mjs) and [draw order](game/depth.mjs) | [Train positions](tests/consist.test.mjs) and [overlaps](tests/depth.test.mjs) |
 | Touch controls, labels or layout | [Page](index.html), [screens](game/app.mjs) and [styles](style.css) | Try the switch buttons and timetable in both orientations |
-| Translations or locomotive cards | [Languages](game/locale.mjs), [translations](game/locales/), [album](game/album.mjs) and [engine facts](game/engine-facts.mjs) | [Album](tests/album.test.mjs) and the same shift in all five languages |
+| Translations or locomotive cards | [Languages](game/locale.mjs), [translations](game/locales/), [album](game/album.mjs) and [engine facts](game/engine-facts.mjs) | [Language checks](tests/languages.test.mjs), [album](tests/album.test.mjs) and the same shift in each affected language |
 
 ### A small example
 
@@ -34,7 +34,7 @@ When changing a shift, check that its tip still matches the route. Keep station,
 ## Share a change
 
 1. Fork the repository and make a branch for one improvement. For a bug, describe how to reproduce it and add a test where practical.
-2. Play the affected shift. For visual changes, try **1024 × 768** and **768 × 1024** in CSS pixels. Check that a finger can reach the controls and that the longest label fits. To switch languages quickly, append `?lang=fr` to the game address. The other codes are `en`, `de`, `es` and `ru`.
+2. Play the affected shift. For visual changes, try **1024 × 768** and **768 × 1024** in CSS pixels. Check that a finger can reach the controls and that the longest label fits. Append `?lang=fr` to the game address or use the [language links](README.md). For Arabic, check route arrows and times as well as text alignment. The map and camera still follow the tracks.
 3. Run the tests and build. Open a pull request with the shift number, what changed and what you tested. A before-and-after screenshot or short clip helps reviewers judge motion and spacing.
 
 For a larger idea, start with a concrete example. Which station would change? What decision would the player make? How much time would they have to find and set the switch?

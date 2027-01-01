@@ -1,4 +1,4 @@
-import {languages,lang,chooseLanguage} from './locale.mjs'
+import {languages,lang,chooseLanguage,count,rtl} from './locale.mjs'
 import {uiText as tx} from './locales/ui.mjs'
 import {instructions} from './locales/help.mjs'
 import {round,icon,button} from './controls.mjs'
@@ -23,19 +23,21 @@ const review=Number(new URLSearchParams(location.search).get('review'))
 const reviewing=Number.isInteger(review)&&review>0&&review<=levels.length
 if(reviewing)storage={getItem:()=>null,setItem:()=>{}}
 const save=profile(storage,levels.length),player=save.value
-document.documentElement.lang=lang
+document.documentElement.lang=lang==='zh'?'zh-Hans':lang
+document.documentElement.dir=rtl?'rtl':'ltr'
 document.title=tx.title+' · '+tx.era
 $('app').setAttribute('aria-label',tx.title)
 $('field').setAttribute('aria-label',tx.canvas)
 const languagePicker=()=>`<select class="language" aria-label="${tx.language}">${Object.entries(languages).map(([id,name])=>
-  `<option value="${id}" ${id===lang?'selected':''}>${name}</option>`).join('')}</select>`
+  `<option lang="${id}" dir="auto" value="${id}" ${id===lang?'selected':''}>${name}</option>`).join('')}</select>`
 ui.addEventListener('change',e=>{if(e.target.matches('.language'))chooseLanguage(e.target.value)})
 if(reviewing)player.completed=levels.length
 sound.setEnabled(player.audio)
 let ready
 let screen,level,shift,field,selected,frame,previous,noticeTimer,sheetBack
 const nextId=()=>Math.min(player.completed,levels.length-1)
-const era=stations[0].year+'–'+stations[stations.length-1].year
+const years=stations[0].year+'–'+stations[stations.length-1].year
+const era=rtl?'<bdi dir="ltr">'+years+'</bdi>':years
 const audioButton=()=>round('audio',player.audio?'sound':'silent',player.audio?tx.mute:tx.unmute)
 const fullButton=()=>document.fullscreenElement?round('full','restore',tx.restore):round('full','full',tx.fullscreen)
 const scheduleButton=()=>button('sheet',icon('book')+scheduleTitle,'secondary')
@@ -72,11 +74,13 @@ function menu(){
 }
 function help(){
   show('popup',`<article class="ticket compact help"><h2>${tx.help}</h2>
+    <div class="guide" tabindex="0">
     <ol>${instructions.map(([head,body])=>`<li><b>${head}</b> ${body}</li>`).join('')}</ol>
     <details class="small"><summary>${tx.credits}</summary>
       <p><a href="https://commons.wikimedia.org/wiki/File:WWS_SteamWhistle.ogg" target="_blank" rel="noopener">WWS SteamWhistle</a> · Work With Sounds / Konrad Gutkowski &amp; Julian Blaschke · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · 5.70–6.35 s · mono / remix</p>
       <p><a href="https://commons.wikimedia.org/wiki/File:Стук_колёс_поезда.ogg" target="_blank" rel="noopener">Ural-66</a> · CC0 · <a href="./assets/UnifrakturCook-OFL.txt" target="_blank" rel="noopener">UnifrakturCook · OFL</a></p>
     </details>
+    </div>
     ${button('menu',tx.menu)}</article>`)
 }
 
@@ -85,7 +89,7 @@ function mapPage(id=levels[nextId()].station.id,from=id>0?id-1:null){
   const s=stations[id]
   const group=levels.filter(l=>l.station===s)
   const unlocked=levels[nextId()].station.id
-  show('mapPage',`<header>${round('menu','back',tx.menu)}<h2>${tx.america}</h2><b aria-label="${tx.complete}">${player.completed} ${tx.of} ${levels.length}</b></header>
+  show('mapPage',`<header>${round('menu','back',tx.menu)}<h2>${tx.america}</h2><b aria-label="${tx.complete}">${count(player.completed,levels.length,tx.of)}</b></header>
     <div class="mapSpread">
     <div class="atlas"><div class="mapArt">
     ${routes(unlocked,id)}
@@ -122,7 +126,7 @@ function preview(id,model){
   show('preview',`<article class="ticket briefing">
     <div class="eyebrow">${round('map','back',tx.backMap)}${kicker((reviewing?tx.review+' · ':'')+shiftTitle(level)+' · '+stamp(level.duration))}${audioButton()}</div>
     <div class="dossier" tabindex="0" aria-label="${tx.dossier}"><section class="stationCard"><h2>${s.name}</h2><div class="sub">${s.state} · ${s.year}</div>
-    <div class="scene" aria-busy="true"><canvas width="1000" height="400" aria-label="${name} · ${s.name}"></canvas></div>
+    <div class="scene" aria-busy="true" data-loading="${tx.loading}"><canvas width="1000" height="400" aria-label="${name} · ${s.name}"></canvas></div>
     <div class="caption">${s.landmark}</div>
     <div class="fleet"><b>${name}</b> · ${wagons[t.wagon]}</div>
     <h3>${level.title}</h3><p>${instruction(level.tip)}</p></section>${plate(level,t.model,wagons[t.wagon])}</div>
@@ -282,7 +286,7 @@ function result(){
   const story=win?`${kicker(level.station.name+' · '+stamp(shift.time))}
     <h2>${tx.win}</h2>
     ${tile('engines',level.trains[0].model)}
-    <p>${tx.count} · ${level.trains.length} ${tx.of} ${level.trains.length}</p>`:chronicle(shift)
+    <p>${tx.count} · ${count(level.trains.length,level.trains.length,tx.of)}</p>`:chronicle(shift)
   show('result'+(win?'':' accident'),`<article class="ticket compact">${win?story:`<div class="issue">${story}</div>`}
     ${saved?'':'<p>'+tx.memory+'</p>'}
     <div class="row">

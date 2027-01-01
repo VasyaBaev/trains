@@ -1,4 +1,4 @@
-import {copy} from './locale.mjs'
+import {copy,routeArrow} from './locale.mjs'
 import {uiText as tx} from './locales/ui.mjs'
 import {journey} from './dimensions.mjs'
 import {sidingLabel,trackLabel,transitLabel} from './signs.mjs'
@@ -77,7 +77,7 @@ const scripts = [
 ]
 export const destination = (t,s) => t.target ? sidingLabel(t.target) : transitLabel(s,t.secondary,t.west)
 export const origin = (t,s) => t.target&&s.id>0?trackLabel(t.secondary):''
-export const itinerary = (t,s) => [origin(t,s),destination(t,s)].filter(Boolean).join(' → ')
+export const itinerary = (t,s) => [origin(t,s),destination(t,s)].filter(Boolean).join(routeArrow)
 export const trainKind=t=>t.west?'west':t.wagon===3?'mail':[0,2,6].includes(t.wagon)?'freight':'passenger'
 export const trainName=t=>tx[trainKind(t)]
 export const stamp = sec => Math.floor(Math.max(0,sec)/60).toString().padStart(2,'0')+':'+(Math.floor(Math.max(0,sec))%60).toString().padStart(2,'0')

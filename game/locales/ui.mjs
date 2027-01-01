@@ -29,6 +29,7 @@ export const uiText=localize({
   review:['Просмотр','Preview','Vorschau','Vista previa','Aperçu'],
   dossier:['Станция и паровоз','Station and engine','Bahnhof und Lok','Estación y locomotora','Gare et locomotive'],
   start:['Начать','Start','Starten','Empezar','Démarrer'],
+  loading:['Загружаем станцию…','Loading station…','Bahnhof wird geladen…','Cargando estación…','Chargement de la gare…'],
   failed:['Не удалось загрузить станцию. Обновите страницу.','Station failed to load. Reload the page.','Bahnhof konnte nicht geladen werden. Bitte neu laden.','No se pudo cargar la estación. Actualiza la página.','Impossible de charger la gare. Actualisez la page.'],
   backPause:['К паузе','Back to pause','Zur Pause','Volver a la pausa','Retour à la pause'],
   backShift:['К смене','Back to shift','Zur Schicht','Volver al turno','Retour au service'],

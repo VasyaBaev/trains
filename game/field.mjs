@@ -1,4 +1,4 @@
-import {switchName} from './locale.mjs'
+import {switchName,routeArrow} from './locale.mjs'
 import {uiText as tx} from './locales/ui.mjs'
 import {fleet,cell,turns,views,density} from './locomotives.mjs'
 import {levels} from './campaign.mjs'
@@ -333,7 +333,7 @@ export class Field {
       sign(x,b-(above?35:0),[sidingLabel(n)],'#155460')
     }
     if(s.id>0){
-      const transit=(secondary,west=false)=>transitLabel(s,secondary,west).split(' → ')
+      const transit=(secondary,west=false)=>transitLabel(s,secondary,west).split(routeArrow)
       sign(-63,rail.line(0).side(0)-36,transit(false),'#8c3619')
       if(j.Г)sign(490,low+83,transit(true),'#8c3619')
       const outer=j.Д?-4:84

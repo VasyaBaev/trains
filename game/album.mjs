@@ -1,9 +1,9 @@
 import {engines,levels} from './campaign.mjs'
 import {engineFacts} from './engine-facts.mjs'
 import {icon,round,button} from './controls.mjs'
-import {lang} from './locale.mjs'
+import {lang,pack,count as formatCount} from './locale.mjs'
 
-const copy={
+const copy=pack.album??{
   ru:{
     title:'Паровозы',of:'из',next:'Следующий паровоз',prev:'Предыдущий паровоз',back:'К смене',
     fleet:'Паровозы смены',newModel:'Новинка',first:'Новый паровоз',current:'Паровоз смены',
@@ -45,7 +45,7 @@ const copy={
     speed:'Vitesse',inGame:'en jeu',slow:'Lente',fast:'Rapide'
   }
 }[lang]
-const count=(n,total)=>n+' '+copy.of+' '+total
+const count=(n,total)=>formatCount(n,total,copy.of)
 
 const debut=engines.map((_,i)=>levels.find(l=>l.trains.some(t=>t.model===i)).id)
 
@@ -86,7 +86,7 @@ export function engraving(id,large=false){
     ${large?fig:`<button data-act="album:${id}" class="enlarge" aria-label="${copy.zoom(name)}">${fig}<span aria-hidden="true">${icon('expand')}</span></button>`}
     <dl class="properties">
       <div><dt>${copy.builder}</dt><dd>${builder}</dd></div>
-      <div><dt>${copy.wheels}</dt><dd>${wheels}</dd></div>
+      <div><dt>${copy.wheels}</dt><dd dir="ltr">${wheels}</dd></div>
     </dl>
     <div class="engineNote">${detail}</div>
     ${large?`<div class="whyte">${copy.whyte}</div>`:''}

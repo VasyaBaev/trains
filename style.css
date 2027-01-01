@@ -415,9 +415,10 @@ header b{font:bold 16px Arial,sans-serif}
 .briefing .row,.album .btn,.ticket .eyebrow{flex-shrink:0}
 .briefing .row .btn{min-height:54px;min-width:190px}
 .album .btn{align-self:center}
-.scene[aria-busy]:after{content:"Загружаем станцию…";position:absolute;inset:0;background:#155348;color:var(--cream);display:grid;place-items:center;font:600 16px Arial}
-.ticket.compact.help{width:min(580px,96%);gap:10px}
-.help .small{display:flex;align-items:center;min-height:40px}
+.scene[aria-busy]:after{content:attr(data-loading);position:absolute;inset:0;background:#155348;color:var(--cream);display:grid;place-items:center;font:600 16px Arial}
+.ticket.compact.help{width:min(580px,96%);gap:10px;max-height:100%;grid-template-rows:auto minmax(0,1fr) auto}
+.help .guide{overflow:auto;overscroll-behavior:contain;max-width:100%;padding-inline:4px;touch-action:pan-y}
+.help .small{min-height:40px}
 .help li::marker{color:var(--rust);font-weight:bold}
 .paused .btn:not(.quiet){min-width:min(260px,100%);min-height:54px}
 .ticket .depotReward{padding:8px 12px;background:#ffe6ac;border-block:1px solid #cb9751;color:#804021;text-wrap:balance}
@@ -772,3 +773,29 @@ header b{font:bold 16px Arial,sans-serif}
   .finale .encore{font-size:11px}
   .finale .row .btn{min-height:44px;font-size:16px;padding-inline:11px}
 }
+
+/* Keep the playfield in world coordinates, including the camera slider. */
+.language{field-sizing:content;max-width:min(45vw,190px)}
+html:is(:lang(hi),:lang(th),:lang(ar),:lang(vi)) .brand h1{padding-top:.24em;letter-spacing:normal}
+html:lang(hi) .brand h1{padding-top:.44em}
+html:lang(hi) :is(.brand,.btn,.kicker,.boardTitle,.sub,.news,.era,.ribbon){letter-spacing:normal}
+html[dir=rtl] :is(.clockBox,#nav,.mapArt,.news h2,.help details p,.engineTitle,.properties dd,.fleet b){
+  direction:ltr;unicode-bidi:isolate
+}
+html[dir=rtl] :is([data-icon=back],[data-icon=next]){transform:scaleX(-1)}
+html[dir=rtl] :is(.ticket ol,.dispatch,.news .lead:not(.small),.directory button,.entry,.scheduleHead,.railrow,.lever span){text-align:start}
+html[dir=rtl] .ticket ol{padding-inline:22px 0}
+html[dir=rtl] :is(.railrow span,.scheduleHead b,.entry span):last-child{text-align:end}
+html[dir=rtl] .railrow span:first-child small{direction:ltr;unicode-bidi:isolate;text-align:right}
+html[dir=rtl] :is(.dispatch,.engineNote,.speedHint){font-style:normal}
+html:is(:lang(ar),:lang(hi),:lang(th)) .news .lead:first-letter{float:none;font:inherit;padding:0}
+@media(max-width:580px) and (min-height:506px){
+  html[dir=rtl] .boardTitle{padding-inline:66px 112px}
+}
+html[dir=rtl] :is(.era,.kicker,.btn,.brand h1,.boardTitle,.news h3,.lever,.folioTop,.scheduleHead,.encore){letter-spacing:normal}
+html[dir=rtl] .lever{padding-inline:3px 8px}
+html:is(:lang(hi),:lang(th),:lang(ar)) :is(.btn .label,.lever span,.folioTop,.boardTitle,.railrow,.entry,.mission){
+  line-height:1.26;letter-spacing:normal
+}
+html:is(:lang(hi),:lang(th),:lang(ar)) .btn .label{transform:none}
+html:is(:lang(hi),:lang(th),:lang(ar)) :is(.ticket p,.caption,.engineNote,.speedHint,.whyte,.news .lead,.dispatch){line-height:1.38}

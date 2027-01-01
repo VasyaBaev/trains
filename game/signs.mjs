@@ -1,10 +1,10 @@
-import {lang} from './locale.mjs'
+import {lang,pack,routeArrow} from './locale.mjs'
 import {uiText as tx} from './locales/ui.mjs'
 
 // По порядку станций. В каждой паре направление транзитного и встречного
 // поездов. Маршруты упрощены для макета.
 const ny=lang==='es'?'Nueva York':'New York'
-const directions=lang!=='ru'?[
+const directions=pack.directions??(lang!=='ru'?[
   [],
   [['York','Baltimore']],
   [['Harpers Ferry','Baltimore']],
@@ -26,7 +26,7 @@ const directions=lang!=='ru'?[
   [['Олбани','Бостон'],['Ньюпорт','Бостон']],
   [['Шарлотсвилл','Ньюпорт-Ньюс'],['Роли','Вашингтон']],
   [['Чикаго','Нью-Йорк'],['Вашингтон','Нью-Йорк']]
-]
+])
 
 export function transitCity(s,secondary=false,west=false){
   return directions[s.id][secondary?1:0]?.[west?1:0]??''
@@ -38,7 +38,7 @@ export const trackLabel=(secondary=false)=>tx.track+' '+(secondary?2:1)
 export function transitLabel(s,secondary=false,west=false){
   const name=trackLabel(secondary)
   const city=transitCity(s,secondary,west)
-  return city?name+' → '+city:name
+  return city?name+routeArrow+city:name
 }
 
 // На диске виден номер, на кнопке — полное название того же назначения.

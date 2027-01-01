@@ -9,6 +9,10 @@
 
 [English](https://vasyabaev.github.io/trains/?lang=en) · [Русский](https://vasyabaev.github.io/trains/?lang=ru) · [Deutsch](https://vasyabaev.github.io/trains/?lang=de) · [Español](https://vasyabaev.github.io/trains/?lang=es) · [Français](https://vasyabaev.github.io/trains/?lang=fr)
 
+[Tiếng Việt](https://vasyabaev.github.io/trains/?lang=vi) · [ไทย](https://vasyabaev.github.io/trains/?lang=th) · [हिन्दी](https://vasyabaev.github.io/trains/?lang=hi) · [Türkçe](https://vasyabaev.github.io/trains/?lang=tr) · [العربية](https://vasyabaev.github.io/trains/?lang=ar)
+
+[简体中文](https://vasyabaev.github.io/trains/?lang=zh) · [한국어](https://vasyabaev.github.io/trains/?lang=ko) · [日本語](https://vasyabaev.github.io/trains/?lang=ja) · [Bahasa Melayu](https://vasyabaev.github.io/trains/?lang=ms) · [Bahasa Indonesia](https://vasyabaev.github.io/trains/?lang=id)
+
 **Удобнее всего играть на планшете** с экраном 1024 × 768 или 768 × 1024. Подойдут также телефон и компьютер с мышью. Устанавливать игру и создавать аккаунт не нужно. Игра запоминает пройденные смены, звук и язык в этом браузере, если доступно локальное хранилище.
 
 ## Первая смена

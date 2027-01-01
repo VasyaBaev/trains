@@ -1,16 +1,17 @@
-import {lang,switchName} from './locale.mjs'
+import {lang,pack,switchName,routeArrow} from './locale.mjs'
 import {uiText as tx} from './locales/ui.mjs'
 import {engines,itinerary,levels,stamp,trainName} from './campaign.mjs'
 import {sidingLabel} from './signs.mjs'
 
 export const scheduleTitle=tx.schedule
-export const shiftTitle=level=>tx.shift+' '+(level.id+1)+' '+tx.of+' '+levels.length
-const departure=(t,s)=>sidingLabel(t.target)+' → '+s.cities[t.exit]
+export const shiftTitle=level=>pack.formatShift?.(level.id+1,levels.length)??tx.shift+' '+(level.id+1)+' '+tx.of+' '+levels.length
+const departure=(t,s)=>sidingLabel(t.target)+routeArrow+s.cities[t.exit]
 const event=t=>t.target?tx.arrival:tx.through
 
 // Время на часах — от начала смены. До стрелки показываем обратный отсчёт.
 function countdown(at,now){
   const n=Math.max(0,Math.ceil(at-now))
+  if(pack.formatSeconds)return pack.formatSeconds(n)
   if(lang!=='ru')return n+' '+(n===1?tx.second:tx.seconds)
   const word=n%100>=11&&n%100<=14?'секунд':n%10===1?'секунда':n%10>=2&&n%10<=4?'секунды':'секунд'
   return n+' '+word

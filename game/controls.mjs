@@ -13,7 +13,7 @@ const icons={
   far:'<path d="M9 6h9v9M6 18 18 6"/>',
   close:'<path d="M6 6l12 12M18 6 6 18"/>'
 }
-export const icon=name=>`<svg aria-hidden="true" viewBox="0 0 24 24">${icons[name]}</svg>`
+export const icon=name=>`<svg aria-hidden="true" data-icon="${name}" viewBox="0 0 24 24">${icons[name]}</svg>`
 export const round=(cmd,id,title)=>`<button class="round" data-act="${cmd}" title="${title}" aria-label="${title}">${icon(id)}</button>`
 export const button=(cmd,title,type='primary')=>{
   const prefix=title.startsWith('<svg')?title.slice(0,title.indexOf('</svg>')+6):''

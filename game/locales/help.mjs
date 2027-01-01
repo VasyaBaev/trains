@@ -1,4 +1,4 @@
-import {lang} from '../locale.mjs'
+import {lang,pack} from '../locale.mjs'
 
 const rules={
   ru:[
@@ -32,4 +32,4 @@ const rules={
     ['Pour un départ,','choisissez la ville à l’aiguillage E. Au feu vert, touchez « Départ ».']
   ]
 }
-export const instructions=rules[lang]
+export const instructions=pack.help??rules[lang]
