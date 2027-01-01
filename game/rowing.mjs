@@ -77,7 +77,6 @@ function arm(c,shoulder,palm,side,shirt){
   stick(c,at(elbow,palm,.72),at(elbow,palm,.8),3.8,shirt[0],'#f9dfa0')
 }
 
-// Головы с головными уборами взяты с прежних миниатюр ImageGen.
 // При смене позы нос, глаза и поля шляпы перемещаются вместе.
 function head(c,art,raft,[x,y]){
   c.save()

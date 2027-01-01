@@ -1,7 +1,7 @@
 {
   "name": "parovozy",
   "private": true,
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22"

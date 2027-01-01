@@ -43,6 +43,6 @@ npm run build
 
 Open the address printed by the first command. Use a second terminal for tests and the static build in `dist/`. Contributions to animation, accessibility, translations, controls and station layouts are welcome. See [how to contribute](CONTRIBUTING.md).
 
-## Personal use and contributions
+## License
 
-You can play for free with your family, download and modify your own copy, fork the project and submit improvements. Commercial use and independent public hosting require separate permission. The source is publicly available under a [personal, noncommercial license](LICENSE). Third-party audio and type retain [their own licenses](CREDITS.md).
+The [MIT License](LICENSE) covers the code, documentation and original game content. You can build your own stations, host a fork and distribute modified versions, including commercially. Keep the copyright and permission notices with all copies or substantial portions of the game. Third-party audio and the font retain [their own licenses](CREDITS.md).

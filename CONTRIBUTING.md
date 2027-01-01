@@ -2,7 +2,7 @@
 
 [Overview](README.md) · [Об игре](README.ru.md) · [Player’s guide](docs/gameplay.md) · [Как играть](docs/gameplay.ru.md)
 
-A clearer station sign, a better wheel animation or a more natural translation can make a whole shift easier to read. The [license](LICENSE) covers personal, noncommercial use and contributions to this project.
+A clearer station sign, a better wheel animation or a more natural translation can make a whole shift easier to read. By submitting original work, you agree to share it under the project's [MIT License](LICENSE). For third-party material, include its source, license and required notices in [CREDITS.md](CREDITS.md).
 
 ## Run a local game
 
