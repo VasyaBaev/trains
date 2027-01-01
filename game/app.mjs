@@ -23,7 +23,7 @@ const review=Number(new URLSearchParams(location.search).get('review'))
 const reviewing=Number.isInteger(review)&&review>0&&review<=levels.length
 if(reviewing)storage={getItem:()=>null,setItem:()=>{}}
 const save=profile(storage,levels.length),player=save.value
-document.documentElement.lang=lang==='zh'?'zh-Hans':lang
+document.documentElement.lang=lang==='zh'?'zh-Hans':lang==='pt'?'pt-BR':lang
 document.documentElement.dir=rtl?'rtl':'ltr'
 document.title=tx.title+' · '+tx.era
 $('app').setAttribute('aria-label',tx.title)

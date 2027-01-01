@@ -7,7 +7,7 @@
 <p align="center"><a href="https://vasyabaev.github.io/trains/?lang=ru"><img src="docs/media/play-ru.svg" width="308" alt="Играть в браузере"></a></p>
 <p align="center"><a href="https://vasyabaev.github.io/trains/?lang=ru"><img src="assets/cover.webp" width="860" alt="Играть в браузере"></a></p>
 
-[English](https://vasyabaev.github.io/trains/?lang=en) · [Русский](https://vasyabaev.github.io/trains/?lang=ru) · [Deutsch](https://vasyabaev.github.io/trains/?lang=de) · [Español](https://vasyabaev.github.io/trains/?lang=es) · [Français](https://vasyabaev.github.io/trains/?lang=fr)
+[English](https://vasyabaev.github.io/trains/?lang=en) · [Русский](https://vasyabaev.github.io/trains/?lang=ru) · [Deutsch](https://vasyabaev.github.io/trains/?lang=de) · [Español](https://vasyabaev.github.io/trains/?lang=es) · [Français](https://vasyabaev.github.io/trains/?lang=fr) · [Português](https://vasyabaev.github.io/trains/?lang=pt)
 
 [Tiếng Việt](https://vasyabaev.github.io/trains/?lang=vi) · [ไทย](https://vasyabaev.github.io/trains/?lang=th) · [हिन्दी](https://vasyabaev.github.io/trains/?lang=hi) · [Türkçe](https://vasyabaev.github.io/trains/?lang=tr) · [العربية](https://vasyabaev.github.io/trains/?lang=ar)
 

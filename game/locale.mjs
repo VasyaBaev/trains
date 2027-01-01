@@ -1,5 +1,5 @@
 export const languages={
-  ru:'Русский',en:'English',de:'Deutsch',es:'Español',fr:'Français',
+  ru:'Русский',en:'English',de:'Deutsch',es:'Español',fr:'Français',pt:'Português',
   vi:'Tiếng Việt',th:'ไทย',hi:'हिन्दी',tr:'Türkçe',ar:'العربية',
   zh:'简体中文',ko:'한국어',ja:'日本語',ms:'Bahasa Melayu',id:'Bahasa Indonesia'
 }
