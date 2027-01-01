@@ -1,9 +1,10 @@
-import {drawStation} from './station.mjs'
+import {facade,drawFacade} from './station.mjs'
 import {project,crossSlope,crossX} from './railway.mjs'
 
 // У листов исходные пропорции. Центр и точка опоры не зависят от угла шпал.
 export function building(c,img,name,i,x,y,size,n,anchor=.83){
-  if(name==='stations')return drawStation(c,img,i,x,y,size,anchor)
+  const wall=facade(name,i)
+  if(wall)return drawFacade(c,img,i,x,y,size,anchor,n,wall)
   const d=img.width/n
   c.drawImage(img,i%n*d,Math.floor(i/n)*d,d,d,x-size/2,y-size*anchor,size,size)
 }
@@ -25,33 +26,58 @@ export function loadingPad(c,f){
   c.restore()
 }
 
-// Изоляторы на траверсе стоят поперёк дороги, соседние столбы соединены проводами.
-export function poles(c,left,right,b,first=602){
+// Первая опора, обочина и шаг вдоль улицы. Разметка привязана к миру,
+// включая те пролёты, у которых обе опоры за пределами видимой области.
+const lines={
+  1:[730,-146,305],2:[724,-152,310],3:[650,-66,208],
+  5:[777,-162,287],8:[1230,-125,285]
+}
+export function telegraph(id,left,right){
+  const posts=[],wires=[]
+  if(!lines[id])return {posts,wires}
+  const [first,b,step]=lines[id]
+  const start=Math.max(0,Math.floor((left-first-22)/step))
+  for(let x=first+start*step;x<=right+22;x+=step){
+    const y=b-x/2
+    posts.push({x,y})
+    for(const u of [-16,16]){
+      const x0=x+u
+      wires.push({x0,x1:x0+step,b:b+u*(.5+crossSlope),height:73,sag:step*.045})
+    }
+  }
+  return {posts,wires}
+}
+
+export function drawPole(c,x,y){
   const line=(x,y,end,h,w,color)=>{
     c.beginPath();c.moveTo(x,y);c.lineTo(end,h);c.lineWidth=w;c.strokeStyle=color;c.stroke()
   }
-  c.save()
   c.lineCap='round'
-  for(let x=first+Math.max(0,Math.floor((left-first)/285))*285;x<right+40;x+=285){
-    const y=b-x/2
-    const wood=(dx,dy,u,v,w)=>{
-      line(x+dx,y+dy,x+u,y+v,w,'#6c3920')
-      line(x+dx-.8,y+dy-1,x+u-.8,y+v-1,w*.46,'#da9944')
-    }
-    wood(0,0,0,-74,6)
-    wood(-21,-72.6,21,-57.4,5)
-    for(const u of [-16,16]){
-      const v=u*crossSlope,h=y-73+v
-      wood(u,-65+v,u,-74+v,3)
-      line(x+u,h+2,x+u,h-1,5,'#306760')
-      line(x+u-1,h-1,x+u,h-1,2,'#d3fffc')
-      c.strokeStyle='#3e3729a8';c.lineWidth=1
-      c.beginPath();c.moveTo(x+u,h)
-      c.quadraticCurveTo(x+u+142.5,h-41,x+u+285,h-142.5)
-      c.stroke()
-    }
+  const wood=(dx,dy,u,v,w)=>{
+    line(x+dx,y+dy,x+u,y+v,w,'#6c3920')
+    line(x+dx-.8,y+dy-1,x+u-.8,y+v-1,w*.46,'#da9944')
   }
-  c.restore()
+  wood(0,0,0,-74,6)
+  wood(-21,-65-21*crossSlope,21,-65+21*crossSlope,5)
+  for(const u of [-16,16]){
+    const v=u*crossSlope,h=y-73+v
+    wood(u,-65+v,u,-74+v,3)
+    line(x+u,h+2,x+u,h-1,5,'#306760')
+    line(x+u-1,h-1,x+u,h-1,2,'#d3fffc')
+  }
+}
+
+// Подкривая проходит по той же параболе при любом разбиении пролёта.
+export function drawWire(c,{x0,x1,b,height,sag},start,end){
+  const length=x1-x0
+  const y=x=>b-x/2-height+4*sag*(x-x0)*(x1-x)/(length*length)
+  const mid=(start+end)/2
+  c.beginPath();c.moveTo(start,y(start))
+  c.quadraticCurveTo(mid,2*y(mid)-(y(start)+y(end))/2,end,y(end))
+  c.strokeStyle='#f9d79460';c.lineWidth=2.15
+  c.stroke()
+  c.strokeStyle='#372b22d9';c.lineWidth=1.15
+  c.stroke()
 }
 
 // Доска параллельна линии, поэтому её дальний конец не заходит на полотно.

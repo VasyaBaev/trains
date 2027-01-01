@@ -1,29 +1,28 @@
-import {walls as stationWalls} from './station.mjs'
+import {facade} from './station.mjs'
 import {crossSlope,project,unproject} from './railway.mjs'
 
 // Координаты ближайшего угла и ширина сторон основания в долях ячейки.
 // Вершина крыши и высота кроны в вычислении глубины не участвуют.
 const corners={
-  regions:[[.40,.86],[.60,.91],[.53,.96],[.42,.87],null,[.43,.86],[.42,.96],[.44,.95],[.68,.95]],
-  town:[null,null,null,null,[.48,.96],[.52,.89],[.46,.89]],
-  depot:[[.59,.81],null,[.38,.85]]
+  regions:{2:[.53,.96]},
+  town:{4:[.48,.96],6:[.46,.89]}
 }
 
 export function footprint({name,index,x,y,size,anchor=.83}){
-  const station=name==='stations'?stationWalls(index):null
-  const corner=station?[station.u/376,station.v/376]:corners[name]?.[index]
+  const wall=facade(name,index)
+  const corner=wall?[wall.u/wall.d,wall.v/wall.d]:corners[name]?.[index]
   const tree=name==='town'&&index<4
   const [u,v]=corner??[.5,tree?.95:.9]
   const front=x+size*(u-.5),base=y+size*(v-anchor)
   // У деревьев точка опоры находится у корня, ширина кроны нужна только
   // для обнаружения перекрытия на экране.
   const width=tree?.045:corner?.39:.3
-  const left=(station?station.left/376:Math.min(u-.02,width))*size
-  const right=(station?station.right/376:Math.min(.98-u,width))*size
+  const left=(wall?wall.left/wall.d:Math.min(u-.02,width))*size
+  const right=(wall?wall.right/wall.d:Math.min(.98-u,width))*size
   const [a,b]=unproject(front,base)
   return {front,base,left,right,tree,
     a0:a,a1:a+right,b0:b-left*(.5+crossSlope),b1:b,
-    min:x-size*.5,max:x+size*.5,top:y-size*anchor,
+    min:x-size*.5,max:x+size*.5,top:y-size*(anchor+(wall?wall.pad/wall.d:0)),
     depth:tree?base:base-(left*crossSlope+right*.5)/2}
 }
 
@@ -84,6 +83,41 @@ export function arrange(objects){
 // только ограничения с участием хотя бы одной подвижной опоры.
 export function frameOrder(items){
   return byContact(items.sort((p,q)=>p.depth-q.depth),true)
+}
+
+// Длинный пролёт нельзя сортировать по центру или по основанию столба.
+// Учитываем высоту крепления для пересечения силуэтов, но сторону линии
+// определяем по корню дерева либо по ближайшей стене в точке пересечения.
+export function wireLayers(items,wires){
+  const layers=new Map()
+  function add(index,wire,start,end){
+    if(!layers.has(index))layers.set(index,[])
+    layers.get(index).push({wire,start,end})
+  }
+  for(const wire of wires){
+    const {x0,x1,b,height,sag}=wire
+    let visible=[[x0,x1]]
+    // Ближний высокий объект закрывает только свой участок. Остаток
+    // может проходить перед кроной в другой части того же пролёта.
+    for(let i=0;i<items.length&&visible.length;i++){
+      const f=items[i].foot
+      const lo=Math.max(x0,f.min),hi=Math.min(x1,f.max)
+      if(lo>=hi||f.top>b-lo/2-height+sag||f.base<b-hi/2-height)continue
+      const x=f.tree?f.front:Math.max(f.front-f.left,Math.min(f.front+f.right,(lo+hi)/2))
+      if(wallAt(f,x)+x/2<=b+epsilon)continue
+      const rest=[]
+      for(const [a,z] of visible){
+        const left=Math.max(lo,a),right=Math.min(hi,z)
+        if(left>=right){rest.push([a,z]);continue}
+        add(i,wire,left,right)
+        if(a<left)rest.push([a,left])
+        if(right<z)rest.push([right,z])
+      }
+      visible=rest
+    }
+    for(const [a,z] of visible)add(items.length,wire,a,z)
+  }
+  return layers
 }
 
 function byContact(items,frame=false){

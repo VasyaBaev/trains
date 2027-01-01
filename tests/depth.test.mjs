@@ -2,10 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {stations} from '../game/campaign.mjs'
 import {junctions} from '../game/simulation.mjs'
-import {Railway,project} from '../game/railway.mjs'
+import {Railway,project,unproject,crossSlope} from '../game/railway.mjs'
 import {Field} from '../game/field.mjs'
 import {surroundings} from '../game/neighborhood.mjs'
-import {arrange,compareGround,footprint,intersects,support,frameOrder} from '../game/depth.mjs'
+import {arrange,compareGround,footprint,intersects,support,frameOrder,wireLayers} from '../game/depth.mjs'
+import {telegraph,drawWire} from '../game/scenery.mjs'
 
 const sheets=[['town',16],['regions',9],['stations',10],['depot',3]]
 
@@ -17,10 +18,10 @@ function* permutations(items){
 }
 
 test('У правого угла дома ель видна перед стеной, хотя корень выше середины цоколя на экране',()=>{
-  // У дома ближний угол в (-16, 8). Справа, при x = 60, стена идёт
-  // на высоте -30. Корень ели лежит перед ней, хотя центр дома ниже.
+  // В правой части крыльца корень ели лежит перед стеной, хотя
+  // середина всего здания на экране ниже корня.
   const house={name:'regions',index:3,x:0,y:0,size:200,key:'дом'}
-  const spruce={name:'town',index:1,x:63,y:-39,size:100,key:'перед'}
+  const spruce={name:'town',index:1,x:85,y:-51,size:100,key:'перед'}
   const back={...spruce,y:-120,key:'за'}
   const inside={...spruce,x:-16,y:-24,key:'внутри'}
   const p=footprint(house),q=footprint(spruce)
@@ -48,12 +49,12 @@ test('Соседние основания могут касаться краям
 
 test('За левым углом дома видна крона, на ближней стороне ель закрывает стену',()=>{
   const house={name:'regions',index:3,x:0,y:0,size:200}
-  const spruce={name:'town',index:1,x:-86,y:-23,size:80}
+  const spruce={name:'town',index:1,x:-86,y:-17,size:80}
   const rear={...spruce,y:-63}
   assert.ok(compareGround(footprint(rear),footprint(house))<0)
   assert.ok(compareGround(footprint(house),footprint(spruce))<0)
   for(const input of permutations([spruce,rear,house])){
-    assert.deepEqual(arrange(input).map(o=>o.y),[-63,0,-23])
+    assert.deepEqual(arrange(input).map(o=>o.y),[rear.y,house.y,spruce.y])
   }
 })
 
@@ -200,6 +201,49 @@ test('Во всех районах порядок перекрытий сохр�
       assert.ok(pairs>0,where)
     }
   }
+})
+
+test('Опоры стоят вне стен и стволов, оба провода доходят до изоляторов при прокрутке',()=>{
+  for(const s of stations){
+    const rail=new Railway(s,junctions(s))
+    const end=rail.length+800
+    const objects=landscape(rail,end/2,0,end)
+    const {posts,wires}=telegraph(s.id,0,end)
+    assert.equal(posts.length>0,surroundings(s.id).poles)
+    assert.equal(wires.length,posts.length*2)
+    for(const [i,{x,y}] of posts.entries()){
+      const [a,b]=unproject(x,y)
+      const root={a0:a-4,a1:a+4,b0:b-4,b1:b+4}
+      assert.ok(!objects.some(o=>intersects(root,o.foot)),s.name+' '+x)
+      if(!i)continue
+      for(const [j,u] of [-16,16].entries()){
+        const w=wires[(i-1)*2+j]
+        const local=telegraph(s.id,x-90,x+50)
+        assert.ok(local.wires.some(q=>q.x0===w.x0&&q.x1===w.x1&&q.b===w.b))
+        let start,finish
+        const c={beginPath(){},moveTo(...p){start=p},quadraticCurveTo(u,v,...p){finish=p},stroke(){}}
+        drawWire(c,w,w.x0,w.x1)
+        for(const [p,post] of [[start,posts[i-1]],[finish,posts[i]]]){
+          assert.equal(p[0],post.x+u)
+          assert.ok(Math.abs(p[1]-post.y+73-u*crossSlope)<1e-8)
+        }
+      }
+    }
+  }
+})
+
+test('Разные участки пролёта идут перед дальней елью, за ближней и над пешеходом',()=>{
+  const wire={x0:0,x1:300,b:0,height:73,sag:13}
+  const tree=(x,b)=>footprint({name:'town',index:1,x,y:b-x/2-15,size:125})
+  // Ближнее дерево справа находится выше на экране, но ближе провода.
+  const items=[{foot:tree(220,18)},{foot:support([145,-65],3,3,33)},{foot:tree(60,-40)}]
+  const layers=wireLayers(items,[wire])
+  assert.deepEqual([...layers.keys()],[0,3])
+  assert.deepEqual(layers.get(0),[{wire,start:157.5,end:282.5}])
+  const parts=[...layers.values()].flat().sort((a,b)=>a.start-b.start)
+  assert.equal(parts[0].start,wire.x0)
+  assert.equal(parts.at(-1).end,wire.x1)
+  for(let i=1;i<parts.length;i++)assert.equal(parts[i-1].end,parts[i].start)
 })
 
 test('На пути мимо стены порядок фигуры, вагона, катера и повозки зависит от стороны фасада',()=>{

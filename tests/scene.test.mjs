@@ -7,7 +7,7 @@ import {levels,stations} from '../game/campaign.mjs'
 import {junctions,route} from '../game/simulation.mjs'
 import {Railway,gauge,project,unproject,bufferFace,crossSlope} from '../game/railway.mjs'
 import {building,entrance} from '../game/scenery.mjs'
-import {walls,stationSite} from '../game/station.mjs'
+import {walls,stationSite,facade} from '../game/station.mjs'
 import {footprint} from '../game/depth.mjs'
 import {platform} from '../game/platforms.mjs'
 import {Field} from '../game/field.mjs'
@@ -26,9 +26,28 @@ test('Камера сохраняет исходные пропорции и н�
   for(const [key,n,count] of [['regions',3,9],['town',4,16],['depot',3,3]]){
     for(let i=0;i<count;i++){
       let draw
-      building({drawImage(...args){draw=args}},{width:n*250},key,i,250,140,175,n)
-      assert.equal(draw[3],draw[4])
-      assert.equal(draw[7],draw[8])
+      const halves=[],axes=[]
+      const g={drawImage(...args){halves.push(args)},setTransform(...args){axes.push(args)}}
+      const canvas={ownerDocument:{createElement(){return {getContext:()=>g}}}}
+      const wall=facade(key,i)
+      const ctx={canvas,drawImage(...args){draw=args}}
+      building(ctx,{width:n*(wall?.d??250)},key,i,250,140,175,n)
+      if(!wall){
+        assert.equal(draw[3],draw[4])
+        assert.equal(draw[7],draw[8])
+        continue
+      }
+      assert.equal(halves.length,2)
+      assert.equal(halves[0][3]+halves[1][3],wall.d)
+      assert.ok(Math.abs(draw[3]/draw[0].width-draw[4]/draw[0].height)<1e-8)
+      const {u,v,x0,y0,x1,y1}=wall
+      for(const [j,x,y,slope] of [[0,x0,y0,crossSlope],[1,x1,y1,-.5]]){
+        const [sx,tilt,skew,sy,dx,dy]=axes[j]
+        assert.deepEqual([sx,skew,sy,dx],[1,0,1,0])
+        assert.ok(Math.abs((y+tilt*x+dy-v-wall.pad)/(x-u)-slope)<1e-8,key+i)
+        assert.ok(Math.abs(tilt*u+dy-wall.pad)<1e-8)
+        assert.deepEqual(halves[j].slice(3,5),halves[j].slice(7,9))
+      }
     }
   }
 })

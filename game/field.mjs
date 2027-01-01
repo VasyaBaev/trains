@@ -15,10 +15,10 @@ import {drawConsist} from './rolling.mjs'
 
 import {drawPostcard} from './postcard.mjs'
 import {drawMillWheel} from './mill.mjs'
-import {building,loadingPad,poles,wayboard,entrance} from './scenery.mjs'
+import {building,loadingPad,telegraph,drawPole,drawWire,wayboard,entrance} from './scenery.mjs'
 import {drawWaves} from './river.mjs'
 import {neighborhood,surroundings} from './neighborhood.mjs'
-import {arrange,support,frameOrder} from './depth.mjs'
+import {arrange,support,frameOrder,wireLayers} from './depth.mjs'
 import {streetLife} from './street-life.mjs'
 import {drawVessels} from './vessels.mjs'
 import {drawSignal,drawApproach,signalFoot,approachFoot} from './yard.mjs'
@@ -294,7 +294,7 @@ export class Field {
     if(high===upper)put(3,405+shift,upper-65,60)
     else {
       const [x]=rail.line(3).frame(rail.stop(3)+(s.id===4?0:107)).point()
-      put(s.id===4?5:0,x,high-95,123,s.id===4?'town':'depot')
+      put(s.id===4?5:0,x,high-110,123,s.id===4?'town':'depot')
       put(6,x+102,high-68,49)
     }
     this.entrances=[]
@@ -302,7 +302,7 @@ export class Field {
       const island=platform(rail,2)
       this.entrances.push({a:(95-upper)*crossX+shift,b:upper-95,z:0,half:21,radius:10},
         {a:island.end-20,b:(island.inner+island.outer)/2,z:island.z,half:16,radius:6})
-      if(high===upper)put(2,288+shift,upper-105,81,'depot')
+      if(high===upper)put(2,288+shift,upper-114,81,'depot')
     }
     for(let n=2;n<=(j.Г?4:j.В?3:2);n++){
       const end=rail.stop(n)
@@ -316,9 +316,7 @@ export class Field {
       const flower=name==='town'&&index===3
       shadow(c,f.front+(f.right-f.left)/2,flower?f.base-.125*size:f.depth,size*(f.tree?.21:.37))
     }
-    // У лавок Сакраменто провода идут перед дощатым настилом.
-    // В Ричмонде линия начинается за грузовым двором, вдоль ограды.
-    if(district.poles)poles(c,x0,x0+w,s.id===8?high+59:s.id===3?high+26:high-62,s.id===8?1230:602)
+    this.telegraph=telegraph(s.id,x0,x0+w)
     drawTracks(c,this.rail,x0,x0+w)
     drawPlatforms(c,this.rail)
     for(const key of Object.keys(j))if(!this.throws[key])drawSwitch(c,this.rail,key,this.shift.points[key])
@@ -551,6 +549,9 @@ export class Field {
       shadow(c,x,y,42)
       enqueue(support([x,y],43,15,87),()=>drawVehicle(c,motor?9:8,x,y,106,distance,!this.reduced))
     }
+    for(const {x,y} of this.telegraph.posts){
+      if(Math.abs(x-center)<=half+24)enqueue(support([x,y],3,3,82),()=>drawPole(c,x,y))
+    }
     for(const {foot,paint} of this.boards)enqueue(foot,paint)
     for(const {a,b,z,half,radius} of this.entrances){
       enqueue(support(project(a,b),half,radius,23),()=>entrance(c,a,b,z,half,radius))
@@ -562,7 +563,16 @@ export class Field {
       if(Math.abs(bx-center)>half+180)continue
       enqueue(support([bx,by],6,21,65),()=>drawBufferFront(c,this.rail,n))
     }
-    for(const {paint,alpha} of frameOrder(stack)){
+    const ordered=frameOrder(stack)
+    const wires=wireLayers(ordered,this.telegraph.wires)
+    for(let i=0;i<=ordered.length;i++){
+      if(wires.has(i)){
+        c.save()
+        for(const {wire,start,end} of wires.get(i))drawWire(c,wire,start,end)
+        c.restore()
+      }
+      if(i===ordered.length)break
+      const {paint,alpha}=ordered[i]
       c.save()
       c.globalAlpha=alpha
       paint()
