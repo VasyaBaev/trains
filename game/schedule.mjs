@@ -4,8 +4,11 @@ import {engines,itinerary,levels,stamp,trainName} from './campaign.mjs'
 import {sidingLabel} from './signs.mjs'
 
 export const scheduleTitle=tx.schedule
-export const shiftTitle=level=>pack.formatShift?.(level.id+1,levels.length)??tx.shift+' '+(level.id+1)+' '+tx.of+' '+levels.length
-const departure=(t,s)=>sidingLabel(t.target)+routeArrow+s.cities[t.exit]
+export function shiftTitle(level){
+  const total=level.station?.shiftCount??levels.length
+  return pack.formatShift?.(level.id+1,total)??tx.shift+' '+(level.id+1)+' '+tx.of+' '+total
+}
+const departure=(t,s)=>sidingLabel(t.target,s)+routeArrow+s.cities[t.exit]
 const event=t=>t.target?tx.arrival:tx.through
 
 // Время на часах — от начала смены. До стрелки показываем обратный отсчёт.

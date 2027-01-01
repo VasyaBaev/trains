@@ -15,7 +15,7 @@ const lanes=[
 
 // У всех прямоугольников один обход. Заливка nonzero объединяет их в одно
 // покрытие даже на поворотах, у калиток и там, где дорожка входит во двор.
-function dirt(c,parts,soil,noise,mouth,street){
+function dirt(c,parts,soil,noise,mouth,street,snow){
   c.save()
   c.transform(1,-.5,crossX,1-crossX/2,0,0)
   const layer=(pad,color)=>{
@@ -24,7 +24,7 @@ function dirt(c,parts,soil,noise,mouth,street){
     c.fillStyle=color
     c.fill()
   }
-  layer(2,'#70462265')
+  layer(2,snow?'#afc1d671':'#70462265')
   layer(0,soil)
   // Внутренняя кромка светлая только с солнечной стороны.
   c.fillStyle='#fff3b94d'
@@ -54,14 +54,14 @@ function dirt(c,parts,soil,noise,mouth,street){
       if(seen.has(key))continue
       seen.add(key)
       const size=2+noise(i,j+3)*3
-      c.fillStyle='#633e203d';c.fillRect(u-2,v,size,1.6)
+      c.fillStyle=snow?'#798ca355':'#633e203d';c.fillRect(u-2,v,size,1.6)
       c.fillStyle='#fff8c97d';c.fillRect(u-2,v-1,size*.8,1)
     }
   }
   c.restore()
 }
 
-export function village({c,s,upper,x0,w,road,waterline,each,put,region,noise,pasture,wharf,timber}){
+export function village({c,s,snow,upper,x0,w,road,waterline,each,put,region,noise,pasture,wharf,timber}){
   const {id}=s
   const [avenue,soil,width,step,bend]=lanes[id]
   const forest=id===2||id===4
@@ -246,7 +246,8 @@ export function village({c,s,upper,x0,w,road,waterline,each,put,region,noise,pas
         9+noise(i,17)*20)
     }
   }
-  dirt(c,parts,soil,noise,mouth,shop?'#ce8951':'#eaca85')
+  dirt(c,parts,snow?'#dce1ee':soil,noise,mouth,snow?'#d4ddeb':shop?'#ce8951':'#eaca85',snow)
+  if(snow)snow(parts)
   for(const paint of details)paint()
   return cast
 }

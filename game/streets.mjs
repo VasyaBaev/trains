@@ -281,10 +281,12 @@ export function cityBlocks(site){
   c.fillRect(left,join-2,turn-left,2)
   c.fillRect(turn,bottom-2,right-turn,2)
   c.restore()
+  // Keep the approach on the open side of the relocated station.
+  const plaza=shift+198
   pedestrians.push({id:14,size:40,offset:5,move:promenade([
-    [96+shift,back+70,.9],[146+shift,back+70],[161+shift,back+85],
-    [161+shift,back+105],[173+shift,back+117,1.6],[149+shift,back+118],
-    [110+shift,back+116],[96+shift,back+102]
+    [96+plaza,back+70,.9],[146+plaza,back+70],[161+plaza,back+85],
+    [161+plaza,back+105],[173+plaza,back+117,1.6],[149+plaza,back+118],
+    [110+plaza,back+116],[96+plaza,back+102]
   ],20)})
   // Невысокая ограда и полоса посадок отделяют двор от тротуара.
   // Оставляем проём перед верхним грузовым двором.

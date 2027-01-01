@@ -2,6 +2,9 @@ import {project,gauge,spacing,smooth} from './railway.mjs'
 
 const pairs={А:[1,2],Б:[0,1],В:[1,3],Г:[6,4],Д:[0,5]}
 const half=gauge/2
+// Шпала выступает на восемь единиц за головку. На кривой нужна
+// добавочная ширина поперечного сечения до разделения общего ряда.
+const tieEnd=half+8,split=2*tieEnd+10
 
 // Находим пересечение двух внутренних нитей. Смещение по нормали к кривой
 // меняет обе координаты, поэтому ищем одинаковую a на кромках, а не на оси.
@@ -60,14 +63,15 @@ export function sleepers(paths,joints=[]){
       const {f,line}=row[i]
       const gap=(row[i+1]?.f.b??Infinity)-f.b
       const prev=f.b-(row[i-1]?.f.b??-Infinity)
-      const shared=gap<48
+      const shared=gap<split
       const other=shared?row[++i].f:f
       const head=joints.find(j=>(a===j.head||a===j.head+spacing)&&Math.abs(j.b-f.b)<8)
-      const tilt=head||shared?0:smooth((Math.min(prev,gap)-48)/41)
+      // Даём концам соседних досок разойтись, прежде чем довернуть к нормали.
+      const tilt=shared?0:smooth((Math.min(prev,gap)-split)/(3*tieEnd))
       const frame=tilt===1||!line?f:line.frame(a,tilt)
       const margin=p=>Math.sqrt(1+((1-tilt)*p.dy/p.dx)**2)
-      const from=-(half+8)*margin(f)
-      const to=head?46:other.b-f.b+(half+8)*margin(other)
+      const from=-tieEnd*margin(f)
+      const to=other.b-f.b+tieEnd*margin(other)
       const bolts=[-(half+4)*margin(f)]
       if(!shared||other.b-f.b>38)bolts.push((half+4)*margin(f))
       if(shared)bolts.push(other.b-f.b+(half+4)*margin(other))

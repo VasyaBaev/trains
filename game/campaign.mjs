@@ -75,7 +75,7 @@ const scripts = [
     ['Главный диспетчер','Проведите все поезда по расписанию. Последний отправьте в Филадельфию.','356! =74 167b 473 T63 255 466 +373a =63 155! 472 T75 267b 363! =74 174a']
   ]
 ]
-export const destination = (t,s) => t.target ? sidingLabel(t.target) : transitLabel(s,t.secondary,t.west)
+export const destination = (t,s) => t.target ? sidingLabel(t.target,s) : transitLabel(s,t.secondary,t.west)
 export const origin = (t,s) => t.target&&s.id>0?trackLabel(t.secondary):''
 export const itinerary = (t,s) => [origin(t,s),destination(t,s)].filter(Boolean).join(routeArrow)
 export const trainKind=t=>t.west?'west':t.wagon===3?'mail':[0,2,6].includes(t.wagon)?'freight':'passenger'

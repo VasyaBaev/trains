@@ -46,3 +46,9 @@ The map follows American rail history from 1835 to 1910. Each station is a separ
 | 29–33 | New York | Both tracks, opposing traffic and timed departures |
 
 If a shift goes wrong, the local paper explains what happened. Tap **Try again** to restart that shift. The browser saves completed shifts locally when storage is available. Use **Map** to revisit them. Finish shift 33 to see the fireworks and a glimpse of the next era.
+
+## Winter Express
+
+Tap the snowflake near Durango on the map, or use the winter card on the home screen during the season. Lantern Pass has three shifts with three, five and seven trains. Play them in any order. **Skip to midnight** opens the hardest shift, with an oncoming train.
+
+Switch **B** selects the line to Durango or the platforms. Switch **C** leads to **Platform ¾** or to switch **A**, which selects **1** or **2**. The third platform is called “Three Quarters”. The clock counts down to midnight while the timer and timetable show elapsed shift time. Collect all three stamps to open the gift. Your 33 historical shifts are saved separately.

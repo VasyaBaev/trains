@@ -130,8 +130,8 @@ test('Вокзалы, площадки и деревья свободны от �
       for(const {n,foot} of decks)assert.ok(!intersects(f,foot),where+' и настил Т'+n)
     }
     const nearby=props.filter(o=>intersects(o.foot,box(main.start,main.end,main.inner,main.outer)))
-    for(let i=0;i<240;i++)for(const p of platformCast(main.outer,i/10)){
-      const a=p.a+main.shift
+    for(let i=0;i<240;i++)for(const p of platformCast(main,i/10)){
+      const a=p.a
       for(const o of nearby)assert.ok(!intersects(o.foot,box(a-.1,a+.1,p.b-.1,p.b+.1)),
         s.name+' — пешеход '+p.id+' и '+tag(o))
     }

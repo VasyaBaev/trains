@@ -29,10 +29,11 @@ const directions=pack.directions??(lang!=='ru'?[
 ])
 
 export function transitCity(s,secondary=false,west=false){
-  return directions[s.id][secondary?1:0]?.[west?1:0]??''
+  return (s.directions??directions[s.id])[secondary?1:0]?.[west?1:0]??''
 }
 
-export const sidingLabel=n=>tx.bay+' '+n
+export const sidingNumber=(n,s)=>s?.platforms?.[n-1]??String(n)
+export const sidingLabel=(n,s)=>(s?.platformLabel??tx.bay)+' '+sidingNumber(n,s)
 export const trackLabel=(secondary=false)=>tx.track+' '+(secondary?2:1)
 
 export function transitLabel(s,secondary=false,west=false){
@@ -51,7 +52,7 @@ export function switchTarget(s,key,points){
     return {label:trackLabel(secondary),disk:secondary?'2':'1',color:'#8c381c'}
   }
   const n=key==='Г'?4:key!=='А'&&s.id>=2&&points.В?3:points.А?2:1
-  return {label:sidingLabel(n),disk:String(n),color:'#104b47'}
+  return {label:sidingLabel(n,s),disk:sidingNumber(n,s),color:'#104b47'}
 }
 
 export const switchLabel=(s,key,points)=>switchTarget(s,key,points).label

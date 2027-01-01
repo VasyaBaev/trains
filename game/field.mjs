@@ -1,7 +1,9 @@
 import {switchName,routeArrow} from './locale.mjs'
+import {snowy,winterProp,passScenery,lanterns,weather,sparkle,drawOwl,flight,crateLid} from './snow.mjs'
 import {uiText as tx} from './locales/ui.mjs'
 import {fleet,cell,turns,views,density} from './locomotives.mjs'
 import {levels} from './campaign.mjs'
+import {snowDeck} from './drifts.mjs'
 import {stationSite,drawForecourt} from './station.mjs'
 import {switchLabel,transitLabel,sidingLabel} from './signs.mjs'
 import {clamp,mix,project,Railway,crossX,unproject,bufferFace,gauge} from './railway.mjs'
@@ -14,7 +16,7 @@ import {axleSpan,vehicleScale,wheelBase} from './dimensions.mjs'
 import {drawConsist} from './rolling.mjs'
 
 import {drawPostcard} from './postcard.mjs'
-import {drawMillWheel} from './mill.mjs'
+import {drawMillWheel,snowMill} from './mill.mjs'
 import {building,loadingPad,telegraph,drawPole,drawWire,wayboard,entrance} from './scenery.mjs'
 import {drawWaves} from './river.mjs'
 import {neighborhood,surroundings} from './neighborhood.mjs'
@@ -22,11 +24,11 @@ import {arrange,support,frameOrder,wireLayers} from './depth.mjs'
 import {streetLife} from './street-life.mjs'
 import {drawVessels} from './vessels.mjs'
 import {drawSignal,drawApproach,signalFoot,approachFoot} from './yard.mjs'
-import {drawPassengers,drawPlatforms,drawFreight,platform} from './platforms.mjs'
+import {drawPassengers,drawPlatforms,drawFreight,drawParcel,platform} from './platforms.mjs'
 
 const art={}
 export const postcard=(canvas,s,t)=>drawPostcard(canvas,art,s,t)
-let scenery,loading
+let scenery,winterScenery,loading
 const sheets=new Map()
 
 // Параметры прямого участка после последней точки расписания считаем один раз.
@@ -56,13 +58,16 @@ function exitView({rail,s,shift},t){
   return view
 }
 
-async function loadScenery(){
-  await Promise.all(['grass','stations','town','regions','launch','skiff','flotilla','hulls','depot','walkers','motorcars'].map(async name=>{
+async function loadImages(names){
+  await Promise.all(names.map(async name=>{
     const img=new Image()
     img.src=new URL('../assets/'+name+'.webp',import.meta.url)
     await img.decode()
     art[name]=img
   }))
+}
+async function loadScenery(){
+  await loadImages(['grass','stations','town','regions','launch','skiff','flotilla','hulls','depot','walkers','motorcars'])
   await Promise.all([loadActors(art.town),loadSteam()])
 }
 
@@ -83,6 +88,8 @@ function loadSheet(key,part){
 
 export async function loadField(level){
   scenery??=loadScenery()
+  const snow=!level||snowy(level.station)
+  if(snow)winterScenery??=loadImages(['winter-objects','winter-drifts','winter-ice','winter-forest','winter-owl','winter-trim','snow'])
   // Без фильтра подготавливаем все станции для проверки иллюстраций.
   const parts=level?fleet(level):Object.assign({},...levels.map(fleet))
   for(const key of sheets.keys())if(!parts[key])sheets.delete(key)
@@ -91,12 +98,12 @@ export async function loadField(level){
     return sheets.get(key)
   }))
   loading=batch
-  const [,entries]=await Promise.all([scenery,batch])
+  const [,entries]=await Promise.all([scenery,batch,snow?winterScenery:null])
   if(loading===batch)art.rolling=Object.fromEntries(entries)
   return art
 }
 
-const tileSizes={town:4,stations:2,regions:3,depot:3}
+const tileSizes={town:4,stations:2,regions:3,depot:3,'winter-objects':3,'winter-forest':2,'winter-drifts':3,'winter-trim':2}
 
 function sprite(c,name,i,x,y,size,anchor=.83){
   building(c,art[name],name,i,x,y,size,tileSizes[name],anchor)
@@ -130,7 +137,8 @@ export class Field {
     this.shift=shift
     this.onChange=onChange
     this.s=shift.s
-    this.district=surroundings(this.s.id)
+    this.snow=snowy(this.s)
+    this.district=this.s.winter?{}:surroundings(this.s.id)
     this.j=shift.junctions
     this.rail=new Railway(this.s,this.j)
     this.l=this.rail.length
@@ -142,6 +150,7 @@ export class Field {
     this.resize()
     this.install()
     this.focus(this.s.id>0?'Б':'А',true)
+    if(this.s.winter)this.center=this.goal=clamp(this.w<650?688:730,this.min,this.max)
   }
   resize(){
     const {clientWidth:w,clientHeight:h}=this.canvas
@@ -149,12 +158,17 @@ export class Field {
     this.r=Math.min(window.devicePixelRatio||1,1.5,1800/Math.max(w,h))
     this.z=Math.max(.56,Math.min(w/1024,h/755,1.65))
     if(this.s.id>0) this.z=Math.max(this.z,Math.min(.84,h/680))
+    if(this.s.winter)this.z=Math.min(this.z,Math.max(.45,(w-115)/580))
     if(this.s.id>=5)this.z=Math.max(.58,Math.min(this.z,h/870))
     const half=w/(2*this.z)
-    this.min=Math.min(this.l/2,Math.max(5,half-(this.s.id===0?242:272)),h<540?265:Infinity)
+    this.min=Math.min(this.l/2,Math.max(5,half-(this.s.id===0?297:372)),h<540?265:Infinity)
     const last=this.l+(this.s.id>=5?338:this.s.id>0?115:42)
     this.max=Math.max(this.min,last-half)
     if(this.s.id===0 && half>=501)this.max=this.min
+    if(this.s.winter){
+      this.min=clamp(half-465,-52,this.l/2)
+      this.max=Math.max(this.min,this.max)
+    }
     this.center=clamp(this.center,this.min,this.max)
     this.goal=this.center
     this.canvas.width=Math.round(w*this.r)
@@ -178,6 +192,9 @@ export class Field {
     const normal=s.id<5?50:104+quay
     const base=mix(edge,normal,(center-min)/560)
     const endLift=h<505 && s.id>=5?mix(0,105,(center-this.max+260)/260):0
+    if(s.winter&&h>=540)return base-148*clamp((this.l*.58-center)/410)
+    // Keep the near-end signs inside the viewport when framing the relocated depot.
+    if(h>=540)return base-(s.id===0?28:50)*clamp(1-(center-min)/490)
     return h<540?Math.min(base,normal)+endLift:base
   }
   // Один и тот же путь используется для рельсов, остряков и всех колёс.
@@ -214,6 +231,7 @@ export class Field {
   }
   install(){
     this.controls.replaceChildren()
+    this.controls.classList.toggle('passLevers',!!this.s.winter)
     for(const key of [...Object.keys(this.j),'Сигнал']){
       const b=document.createElement('button')
       this.controls.append(b)
@@ -278,19 +296,39 @@ export class Field {
     const upper=rail.line(1).side(0)
     const high=j.В?Math.min(upper,rail.line(3).side(0)):upper
     const low=rail.line(j.Г?6:j.Б?0:2).side(0)
-    this.town=neighborhood(c,art,s,high,low,x0,w,y0,h)
+    this.town=s.winter?passScenery(c,art,s,x0,w,y0,h):neighborhood(c,art,s,high,low,x0,w,y0,h,this.snow)
     const {road,waterline,objects,put}=this.town
     this.road=road
     this.river=waterline
     const deck=platform(rail,1)
-    this.platform=deck.outer
+    this.platform=deck
     const {shift}=deck
-    const {hall,apron}=stationSite(rail,deck)
-    drawForecourt(c,deck,apron,s.id)
-    put(s.id%2,(s.id>=6?-113:-43)+shift,upper-181,114)
+    const {hall,apron}=stationSite(rail,deck,this.snow)
+    drawForecourt(c,deck,apron,s.id,this.snow)
+    if(!this.snow)put(s.id%2,deck.start+crossX*(upper-181),upper-181,114)
     objects.push(hall)
+    if(this.snow){
+      const [sx,sy]=project(deck.start-78,deck.outer-42)
+      objects.push({name:'winter-drifts',index:8,x:sx,y:sy,size:61,anchor:.876})
+      objects.push({name:'winter-objects',index:6,x:hall.x-169,y:hall.y+60,size:s.winter?149:115,anchor:.94})
+      for(const a of [deck.start+18,deck.end-17]){
+        const [x,y]=project(a,deck.outer-13)
+        objects.push({name:'winter-trim',index:0,x,y,size:92,anchor:.955})
+      }
+      if(s.winter){
+        for(const a of [360,493,584]){
+          const [x,y]=project(a,248)
+          objects.push({name:'winter-trim',index:0,x,y,size:78,anchor:.955})
+        }
+      }
+    }
     if(district.water&&high===upper)put(s.id<6?4:2,350+shift,upper-64,123,s.id<6?'town':'regions')
-    put(6,282+shift,upper-60,52)
+    if(s.winter){
+      const x=282+shift
+      const crates={perch:true,name:'town',index:6,x,y:upper-60-x/2,size:60,anchor:.83}
+      this.perch=crateLid(crates)
+      objects.push(crates)
+    }else put(6,282+shift,upper-60,52)
     if(high===upper)put(3,405+shift,upper-65,60)
     else {
       const [x]=rail.line(3).frame(rail.stop(3)+(s.id===4?0:107)).point()
@@ -300,8 +338,8 @@ export class Field {
     this.entrances=[]
     if(s.id>=6){
       const island=platform(rail,2)
-      this.entrances.push({a:(95-upper)*crossX+shift,b:upper-95,z:0,half:21,radius:10},
-        {a:island.end-20,b:(island.inner+island.outer)/2,z:island.z,half:16,radius:6})
+      this.entrances.push({a:deck.stop+44,b:upper-95,z:0,half:21,radius:10},
+        island.stairs)
       if(high===upper)put(2,288+shift,upper-114,81,'depot')
     }
     for(let n=2;n<=(j.Г?4:j.В?3:2);n++){
@@ -310,17 +348,28 @@ export class Field {
       const [x,y]=rail.line(n).frame(end-216).point()
       objects.push({name:'depot',index:0,x,y:y+12,size:101,anchor:.87,loading:true})
     }
+    if(this.snow)objects.forEach(winterProp)
     this.props=arrange(objects.filter(o=>o.x+o.size/2>=x0-200&&o.x-o.size/2<=x0+w+200))
     for(const {foot:f,size,name,index,loading} of this.props){
       if(loading)loadingPad(c,f)
       const flower=name==='town'&&index===3
-      shadow(c,f.front+(f.right-f.left)/2,flower?f.base-.125*size:f.depth,size*(f.tree?.21:.37))
+      if(name==='winter-forest'&&f.tree){
+        if(index===1){
+          for(const [dx,dy] of [[-.23,-.04],[.19,-.07],[-.1,-.24]]){
+            shadow(c,f.front+dx*size,f.base+dy*size,size*.17)
+          }
+        }else shadow(c,f.front,f.base-size*.052,size*.22)
+        continue
+      }
+      const narrow=name==='winter-trim'&&index===0
+      shadow(c,f.front+(f.right-f.left)/2,flower?f.base-.125*size:f.depth,size*(narrow?.105:f.tree?.21:.37))
     }
-    this.telegraph=telegraph(s.id,x0,x0+w)
-    drawTracks(c,this.rail,x0,x0+w)
+    this.telegraph=s.winter?{posts:[],wires:[]}:telegraph(s.id,x0,x0+w)
+    drawTracks(c,this.rail,x0,x0+w,this.snow)
     drawPlatforms(c,this.rail)
+    if(this.snow)snowDeck(c,art,this.rail,deck,apron)
     for(const key of Object.keys(j))if(!this.throws[key])drawSwitch(c,this.rail,key,this.shift.points[key])
-    for(let n=1;n<=(j.Г?4:j.В?3:2);n++)drawBuffer(c,this.rail,n)
+    for(let n=1;n<=(j.Г?4:j.В?3:2);n++)drawBuffer(c,this.rail,n,this.snow)
 
     // Таблички стоят на обочинах за пределами балласта.
     this.boards=[]
@@ -329,15 +378,15 @@ export class Field {
     for(let n=1;n<=(j.Г?4:j.В?3:2);n++){
       const above=n===3&&high<upper
       const b=rail.line(n).side(0)
-      const [x]=project(rail.stop(n)-(above?25:107),b-(above?35:0))
-      sign(x,b-(above?35:0),[sidingLabel(n)],'#155460')
+      const [x]=project(rail.stop(n)-(above?25:n===1||s.winter?136:107),b-(above?35:0))
+      sign(x,b-(above?35:0),[sidingLabel(n,s)],'#155460')
     }
     if(s.id>0){
       const transit=(secondary,west=false)=>transitLabel(s,secondary,west).split(routeArrow)
-      sign(-63,rail.line(0).side(0)-36,transit(false),'#8c3619')
+      sign(s.winter?55:-63,rail.line(0).side(0)-36,transit(false),'#8c3619')
       if(j.Г)sign(490,low+83,transit(true),'#8c3619')
       const outer=j.Д?-4:84
-      sign(l-(j.Д?267:58),outer-41,s.id>=3?transit(false,true):[s.name])
+      sign(l-(j.Д?267:58),outer-41,s.id>=3||s.winter?transit(false,true):[s.name])
       if(j.Г)sign(l+193,278-41,transit(true,true))
       for(const [i,city] of s.cities.entries()){
         // Направления отправления читаются до попадания на перевод Д.
@@ -387,8 +436,8 @@ export class Field {
       let [px,py]=this.screen(x,y)
       const small=this.h<505
       const compact=!signal&&(small||this.z<=1.06&&key==='А'&&!!this.j.В||(this.z<.96||this.s.id===2&&this.z<1.1)&&key==='В')
-      if(compact&&key==='А')py-=small?14:6
-      if(compact&&key==='В')py-=small?10:4
+      if(compact&&key==='А'&&!this.s.winter)py-=small?14:6
+      if(compact&&key==='В'&&!this.s.winter)py-=small?10:4
       if(key==='Д'&&!small)py+=this.s.id===6?0:this.s.id===7?10:24
       if(signal&&small&&px>=0&&px<this.w){
         px=90
@@ -407,7 +456,7 @@ export class Field {
       }
       if(b.hidden)continue
       const radius=b.offsetWidth/2+7
-      if(!signal && (px<radius-6||px>this.w-radius+6)&&this.max>this.min){b.hidden=true;continue}
+      if(!signal&&!this.s.winter&&(px<radius-6||px>this.w-radius+6)&&this.max>this.min){b.hidden=true;continue}
       // В узком кадре не переносим рычаг с его стрелки на чужой путь.
       const minY=this.leverTop
       const bottom=px+radius>right||px-radius<left?this.leverBottom:this.h-32
@@ -457,7 +506,10 @@ export class Field {
     if(t.target&&passenger&&t.phase!=='moving'&&arrival>=0&&arrival<5){
       const parked=consist(this.rail,t,t.end)
       drawPassengers(c,this.rail,t,parked,arrival,this.reduced,t.departed==null?alpha:0,art.walkers,
-        (foot,paint)=>enqueue(foot,paint,clamp((5-arrival)/.65)))
+        (foot,paint)=>enqueue(foot,paint,clamp((5-arrival)/.65)),this.snow)
+    }
+    if(t.gift&&t.phase==='done'&&(this.reduced||age>=1.81)){
+      drawParcel(c,this.rail,t,consist(this.rail,t,t.end),art,enqueue)
     }
     if(!alpha)return
     const train=consist(this.rail,t,viewTime)
@@ -502,16 +554,23 @@ export class Field {
     this.levers()
     const stack=[]
     const enqueue=(foot,paint,alpha=1,fixed=null)=>stack.push({foot,depth:fixed?.depth??foot.depth,paint,alpha,fixed})
+    if(this.s.winter)lanterns(c,this)
     const center=this.center+crossX*this.cross
     const half=this.w/(2*this.z)
-    if(this.district.river)drawWaves(c,center-half,center+half,this.river,this.s.id,shift.time,this.reduced)
+    if(this.district.river&&!this.snow)drawWaves(c,center-half,center+half,this.river,this.s.id,shift.time,this.reduced)
+    const owl=this.s.winter?flight(shift.time,this.reduced):null
     for(const o of this.props){
       const [x,y]=this.screen(o.x,o.y)
       const d=o.size*this.z
       if(x< -d/2||x>this.w+d/2||y< -d*.2||y>this.h+d)continue
       enqueue(o.foot,()=>{
         sprite(c,o.name,o.index,o.x,o.y,o.size,o.anchor)
-        if(o.name==='regions'&&o.index===0)drawMillWheel(c,o.x,o.y,o.size,shift.time,this.reduced)
+        if(o.perch&&owl.row===6)drawOwl(c,art,this,owl)
+        if(o.name.startsWith('winter-'))sparkle(c,o,shift,this.reduced)
+        if(o.name==='regions'&&o.index===0){
+          drawMillWheel(c,o.x,o.y,o.size,shift.time,this.reduced||this.snow)
+          if(this.snow)snowMill(c,o.x,o.y,o.size)
+        }
       },1,o)
     }
     for(const key of Object.keys(this.j)){
@@ -520,7 +579,7 @@ export class Field {
     }
     const time=shift.time
     for(const key of ['Б','Г'])if(this.j[key])enqueue(support(approachFoot(this.rail,key)),()=>drawApproach(c,shift,this.rail,key,this.reduced))
-    if(this.district.river)drawVessels(c,art,this.river,this.s.id,center,this.w/this.z,time,this.reduced,enqueue)
+    if(this.district.river&&!this.snow)drawVessels(c,art,this.river,this.s.id,center,this.w/this.z,time,this.reduced,enqueue)
     let greeting=0
     for(const t of shift.trains){
       if(!t.target||t.phase==='future')continue
@@ -529,7 +588,6 @@ export class Field {
       if(t.exit!=null&&t.phase!=='done')enqueue(support(signalFoot(this.rail,t)),()=>drawSignal(c,this.rail,t,time,this.reduced))
     }
     for(const p of platformCast(this.platform,time,greeting,this.reduced)){
-      p.a+=this.rail.stop(1)
       const [x,y]=project(p.a,p.b)
       if(Math.abs(x-center)<=half+60)
         enqueue(support([x,y]),()=>drawWalker(c,art.walkers,p.id,p,p.size,this.reduced?0:time,greeting))
@@ -561,7 +619,7 @@ export class Field {
       const end=this.rail.stop(n)
       const [bx,by]=this.rail.line(n).frame(end+bufferFace-6).point()
       if(Math.abs(bx-center)>half+180)continue
-      enqueue(support([bx,by],6,21,65),()=>drawBufferFront(c,this.rail,n))
+      enqueue(support([bx,by],6,21,65),()=>drawBufferFront(c,this.rail,n,this.snow))
     }
     const ordered=frameOrder(stack)
     const wires=wireLayers(ordered,this.telegraph.wires)
@@ -578,6 +636,8 @@ export class Field {
       paint()
       c.restore()
     }
+    if(owl&&owl.row!==6)drawOwl(c,art,this,owl)
     c.resetTransform()
+    if(this.snow)weather(c,this)
   }
 }

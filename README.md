@@ -4,6 +4,8 @@
 
 Two whistles, one switch. A freight train needs Bay 2. The passenger train right behind it needs Bay 1. Can you switch the line back in time?
 
+❄️ [Winter Express](https://vasyabaev.github.io/trains/?lang=en&event=winter) adds three shifts at Lantern Pass. Send the last train to Platform ¾ before midnight. The snowflake on the map opens the station year-round. The 33 historical shifts keep their own progress.
+
 <p align="center"><a href="https://vasyabaev.github.io/trains/?lang=en"><img src="docs/media/play-en.svg" width="308" alt="Play in your browser"></a></p>
 <p align="center"><a href="https://vasyabaev.github.io/trains/?lang=en"><img src="assets/cover.webp" width="860" alt="Play in your browser"></a></p>
 

@@ -197,6 +197,13 @@ export class Sound {
         emit(player,0.2,this.press.duration,0.42,0.001,this.press.duration-0.02)
         break
       }
+      case 'midnight':
+        for(const delay of [.6,1.65,2.7]){
+          for(const [ratio,volume] of [[1,.12],[2.01,.055],[2.74,.029],[4.05,.011]]){
+            note(delay,294*ratio,293*ratio,1.75,volume)
+          }
+        }
+        break
       case 'win':
         for (const [i, hz] of [392, 494, 587, 784].entries()) {
           note(i * 0.12, hz, hz, 0.66, 0.11)

@@ -30,18 +30,68 @@ function crossTie(c,{frame:f,from,to,bolts}){
   }
 }
 
-export function drawTracks(c,rail,left,right){
+export function drawTracks(c,rail,left,right,snow=false){
   const joints=Object.values(turnouts(rail)).filter(j=>project(j.a,j.b)[0]>left-360&&project(j.a,j.b)[0]<right+360)
-  drawPaths(c,rail.tracks(left-620,right+340),joints)
+  drawPaths(c,rail.tracks(left-620,right+340),joints,snow)
 }
 
 const metal=[[3.3,'#513929',.6],[2.55,'#504941',-1.3],[2.15,'#aaa79a',-3.2],[1,'#fff5ce',-4.2]]
+const dryBed=[[27,'#98703c',4],[27,'#d0ae76',1],[24,'#ecd098',0],[21,'#cfb177',0]]
+const snowBed=[
+  [32,'#879fb8',3.5],[32,'#cbdeef',1.7],[31,'#f6fcff',0],
+  [28,'#545d6a',2.5],[27,'#6a7482',1.3],[25,'#939da8',0],[21,'#808894',0]
+]
 
-function drawPaths(c,paths,joints){
-  for(const [width,col,depth] of [[27,'#98703c',4],[27,'#d0ae76',1],[24,'#ecd098',0],[21,'#cfb177',0]]){
+// Грани камней привязаны к шпалам, поэтому при прокрутке и переводе
+// стрелки камни остаются на своих местах. На развилках ряд сначала общий.
+function gravel(c,ties){
+  const tones=['#535d68','#65707d','#a4aeba','#c2c9d1','#dce9f6','#f6fcff']
+  const patches=tones.map(()=>[])
+  for(const {frame:f,from,to} of ties){
+    let seed=Math.imul(f.a*8039+Math.round(f.b*113)+71,2654435761)
+    const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)>>>12)/1048576
+    for(const side of [-1,1]){
+      const rim=side<0?from:to
+      for(let i=0;i<5;i++){
+        const snow=i===4
+        if(snow&&rand()<.47)continue
+        const b=rim+side*(snow?7+rand()*1.8:1+rand()*2.7)
+        const a=snow?rand()*12-6:(i-1.5)*3.5+rand()*3-1.5
+        const r=snow?1.5+rand()*2.3:1+rand()*1.1
+        const points=[f.point(b-r*.68,a-r),f.point(b-r*.93,a+r*.45),
+          f.point(b+r*.4,a+r),f.point(b+r*.72,a-r*.48)]
+        if(snow)patches[rand()<.5?4:5].push(points)
+        else{
+          patches[rand()<.5?0:1].push(points)
+          patches[rand()<.5?2:3].push([points[0],points[1],points[2],f.point(b,a)])
+        }
+      }
+    }
+    for(let i=0;i<4;i++){
+      const b=from+3+rand()*(to-from-6),a=5.6+rand()*2,r=.75+rand()*1.2
+      patches[Math.floor(rand()*4)].push([f.point(b-r,a),f.point(b+.7,a+r),f.point(b+r,a-.9)])
+    }
+  }
+  for(const [i,batch] of patches.entries()){
+    c.fillStyle=tones[i]
+    c.beginPath()
+    for(const points of batch){
+      c.moveTo(points[0][0],points[0][1]+1)
+      for(let n=1;n<points.length;n++)c.lineTo(points[n][0],points[n][1]+1)
+      c.closePath()
+    }
+    c.fill()
+  }
+}
+
+function drawPaths(c,paths,joints,snow){
+  // Один слой сразу на всех ветвях, без снежного шва под крестовиной.
+  for(const [width,col,depth] of snow?snowBed:dryBed){
     for(const {frames} of paths)strip(c,frames,0,width,col,depth)
   }
-  for(const timber of sleepers(paths,joints))crossTie(c,timber)
+  const ties=sleepers(paths,joints)
+  if(snow)gravel(c,ties)
+  for(const timber of ties)crossTie(c,timber)
   const rails=fixedRails(paths,joints)
   for(const [width,col,y] of metal){
     for(const {frames,offset} of rails)strip(c,frames,offset,width,col,y)
@@ -94,7 +144,7 @@ function bufferFrame(rail,lane){
   return (a,b,z=0)=>{const [x,y]=f.point(b,a);return [x,y-z]}
 }
 
-export function drawBuffer(c,rail,lane){
+export function drawBuffer(c,rail,lane,snow=false){
   const p=bufferFrame(rail,lane)
   shape(c,[p(-25,-17),p(3,-17),p(4,22),p(-20,22)],'#45220d59',2)
   for(const v of [-gauge/2,gauge/2]){
@@ -104,10 +154,11 @@ export function drawBuffer(c,rail,lane){
     rim(c,brace,7,'#43281a')
     rim(c,brace,5,'#9a5428',-1)
     rim(c,brace,2,'#f1b665',-2)
+    if(snow)rim(c,brace.slice(0,2),2.3,'#f7faff',-4)
   }
 }
 
-export function drawBufferFront(c,rail,lane){
+export function drawBufferFront(c,rail,lane,snow=false){
   const p=bufferFrame(rail,lane)
   const beam=(a,b,w,z,h,side,cap)=>{
     const e=p(a,-b,z),g=p(a,b,z),d=p(a+w,b,z),k=p(a+w,-b,z)
@@ -116,7 +167,15 @@ export function drawBufferFront(c,rail,lane){
     shape(c,[e,g,d,k],cap)
     rim(c,[e,g,d],1,'#ffe1aa')
   }
-  beam(-5,21,9,27,11,'#87351c','#ffbc5b')
+  beam(-5,21,9,27,11,'#87351c',snow?'#dbe5f5':'#ffbc5b')
+  if(snow){
+    beam(-6,22,11,30,3,'#becfe4','#fbfdff')
+    for(let k=-18;k<=18;k+=6){
+      const [x,y]=p(-2,k,30)
+      c.fillStyle='#f9fcff';c.beginPath()
+      c.ellipse(x,y,6,2.8+Math.cos(k*.37),.32,0,Math.PI*2);c.fill()
+    }
+  }
   for(const [lo,hi,color] of [[-21,-13,'#ba2318'],[-13,-6,'#fff0ca'],[-6,6,'#c43119'],[6,13,'#fff0ca'],[13,21,'#ba2318']]){
     shape(c,[p(-5,lo,26),p(-5,hi,26),p(-5,hi,17),p(-5,lo,17)],color)
   }
@@ -145,8 +204,16 @@ export function drawStand(c,rail,key,state,position=state,points={}){
   const p=(u,v,z)=>{const [x,y]=project(j.a+u,j.b+v);return [x,y-z]}
   c.save()
   const pivot=p(0,35,6)
+  // У стойки собственная каменная тумба за пределами шпал.
+  const plinth=z=>[p(-11,25,z),p(11,25,z),p(11,45,z),p(-11,45,z)]
+  const cap=plinth(2.6),base=plinth(-2.4)
+  shape(c,base,'#30293455',1.5)
+  shape(c,[cap[0],cap[3],base[3],base[0]],'#615b5c')
+  shape(c,[cap[3],cap[2],base[2],base[3]],'#857e75')
+  shape(c,cap,'#c1beb0')
+  rim(c,[cap[0],cap[3],cap[2]],1,'#ebe5d7')
   const plate=[p(-8,27,4),p(8,27,4),p(8,43,4),p(-8,43,4)]
-  shape(c,plate,'#352523',3);shape(c,plate,'#635848')
+  shape(c,plate,'#352523',1.4);shape(c,plate,'#635848')
   for(const u of [-6,6])bolt(c,p(u,38,4))
   const fork=[p(-7,35,6),p(0,35,22),p(7,35,6)]
   rim(c,fork,5,'#332525');rim(c,fork,2,'#968574',-1)
@@ -161,7 +228,7 @@ export function drawStand(c,rail,key,state,position=state,points={}){
     c.fillStyle=color
     c.beginPath();c.arc(x,y+dy,r,0,Math.PI*2);c.fill()
   }
-  c.font='bold 21px Arial,sans-serif'
+  c.font=label.length>1?'bold 14px Arial,sans-serif':'bold 21px Arial,sans-serif'
   c.fillStyle='#fff9dd'
   c.textAlign='center'
   c.textBaseline='middle'

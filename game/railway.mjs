@@ -34,6 +34,8 @@ const yards=[
   {V:[32,308],A:[-57,427],lines:[[174,403],[-100,447],[-8,351],[80,347],[260,352],[-4,373],[367,443]]}
 ]
 
+// Lantern Pass opens out into a wider fan of platforms in the valley.
+const lanternYard={V:[4,187],A:[-60,182],lines:[[187,305],[-114,218],[-18,201],[82,231]]}
 function across(plan,length,j,lane,p){
   const {lines,V,A}=plan
   const path=([b,run],from,key)=>mix(from,b,(p-j[key])*length/run)
@@ -115,7 +117,7 @@ export class Railway{
       this.lines.set(key,new Line(length,a=>{
         const p=1-a/length
         const selected=branch&&p<this.j.Д?5:lane
-        return across(yards[this.s.id],length,this.j,selected,p)
+        return across(this.s.winter?lanternYard:yards[this.s.id],length,this.j,selected,p)
       }))
     }
     return this.lines.get(key)

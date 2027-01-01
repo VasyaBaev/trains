@@ -1,7 +1,8 @@
 import {crossX,project} from './railway.mjs'
+import {snowBase,snowRoads} from './drifts.mjs'
 import {village} from './villages.mjs'
 import {cityBlocks} from './streets.mjs'
-import {drawRiver,riverOffset} from './river.mjs'
+import {drawRiver,riverOffset,bankAt} from './river.mjs'
 
 // Порядок станций совпадает с campaign. В сельской местности сквозь оттенок
 // просвечивает трава. Последнее число задаёт положение улицы или русла.
@@ -171,9 +172,9 @@ function timber(c,x,b){
   }
 }
 
-function street(c,left,right,road,id,band){
+function street(c,left,right,road,id,band,snow){
   const paved=id>=6
-  const colors=paved?['#766653','#ede0c7','#ab9784']:
+  const colors=snow?['#e1e6ef','#fbfbff','#d4ddeb']:paved?['#766653','#ede0c7','#ab9784']:
     ['#b99951','#ffe29e',id===3?'#ce8951':'#eaca85']
   const width=paved?44:35
   for(const [i,color] of colors.entries())band(road,width-[0,3,9][i],color)
@@ -192,16 +193,16 @@ function street(c,left,right,road,id,band){
       plot(c,x,road,rect=>{
         for(let k=0;k<5;k++){
           const v=(noise(i,k)-.5)*57,u=seed*27-k*5
-          rect(u,v,2+seed*4,2,'#74493040')
+          rect(u,v,2+seed*4,2,snow?'#6c82a139':'#74493040')
           rect(u,v-1,1+seed*3,1,'#fff6c98d')
         }
-        if(seed>.68)for(const v of [-11,11])rect(7,v,13+seed*18,1.6,'#87664849')
+        if(seed>.68)for(const v of [-11,11])rect(7,v,13+seed*18,1.6,snow?'#62708b46':'#87664849')
       })
     }
   }
 }
 
-export function neighborhood(c,art,s,upper,lower,x0,w,y0,h){
+export function neighborhood(c,art,s,upper,lower,x0,w,y0,h,winter=false){
   const {id}=s
   const [tint,river,traffic,,,setback]=districts[id]
   const road=lower+setback
@@ -222,6 +223,7 @@ export function neighborhood(c,art,s,upper,lower,x0,w,y0,h){
   }
   c.fillStyle=tint
   c.fillRect(x0-2,y0,w+5,h*2)
+  if(winter)snowBase(c,art,x0,w,y0,h)
   // Близкие оттенки плит и песчаных пятен оставляют силуэт рельсов читаемым.
   if(id===3||id>=6)each(100,(x,i)=>{
     const paved=id>=6
@@ -247,9 +249,10 @@ export function neighborhood(c,art,s,upper,lower,x0,w,y0,h){
       })
     }
   })
-  if(river)drawRiver(c,x0,x0+w,waterline,id)
-  if(traffic&&id!==6&&id!==9)street(c,x0,x0+w,road,id,band)
-  const site={c,s,upper,lower,x0,w,road,waterline,each,put,region,noise,plot,pasture,wharf,timber}
+  if(river)drawRiver(c,x0,x0+w,waterline,id,winter?art['winter-ice']:null)
+  if(traffic&&id!==6&&id!==9)street(c,x0,x0+w,road,id,band,winter)
+  const snow=winter?parts=>snowRoads(c,art,parts,traffic?road:null,noise):null
+  const site={c,s,snow,upper,lower,x0,w,road,waterline,each,put,region,noise,plot,pasture,wharf,timber}
   const town=id<6?{pedestrians:village(site),furniture:[],lanes:[]}:cityBlocks(site)
 
   // У берега размещаем объекты по реальной линии воды. Участки у стрелок
@@ -281,7 +284,7 @@ export function neighborhood(c,art,s,upper,lower,x0,w,y0,h){
   if(id===0||id===1||id===2||id===5)each(274,x=>put(3,x+17,lower+86,42))
   // Россыпи у отдельных выходов породы. Координаты привязаны к участку
   // макета, а не к краю камеры или равноудалённым поперечным сечениям.
-  if(id===4||id===3)each(253,(x,i)=>{
+  if(!winter&&(id===4||id===3))each(253,(x,i)=>{
     if(noise(i,id+45)<.39)return
     const start=x+noise(i,47)*144
     const depth=lower+61+noise(i,49)*(id===4?62:19)
@@ -297,6 +300,16 @@ export function neighborhood(c,art,s,upper,lower,x0,w,y0,h){
       c.fillStyle=noise(k,i)>.45?'#c59551':'#d9b675';c.fill()
     }
   })
+  if(winter&&river){
+    // Reserve both banks for the full footprint, including the bend upstream
+    // and downstream of the root. The mill is deliberately on the bank.
+    for(let i=objects.length-1;i>=0;i--){
+      const {name,index,x,y,size}=objects[i]
+      if(!(name==='town'&&index<=3||name==='regions'&&index===4))continue
+      const b=y+x*.5,a=x-crossX*b,r=size*.23
+      if([a-r,a,a+r].some(u=>b+r>bankAt(u,waterline,id,-1)&&b-r<bankAt(u,waterline,id,1)))objects.splice(i,1)
+    }
+  }
   c.restore()
   return {road,waterline,objects,put,...town}
 }

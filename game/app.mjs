@@ -8,7 +8,11 @@ import {pins,routes,signposts,travel} from './atlas.mjs'
 import {chronicle} from './chronicle.mjs'
 import {boardLine,scheduleRows,scheduleTitle,shiftTitle} from './schedule.mjs'
 import {stations,levels,engines,wagons,stamp} from './campaign.mjs'
-import {trackLabel} from './signs.mjs'
+import {trackLabel,sidingLabel} from './signs.mjs'
+import {winterProgress,winterCard,winterPin,winterBriefing,winterWin} from './winter.mjs'
+import {winterText as winter} from './winter-text.mjs'
+import {winterLevels} from './winter-campaign.mjs'
+import {snowSeason} from './snow.mjs'
 import {Shift} from './simulation.mjs'
 import {Sound} from './audio.mjs'
 import {loadField,Field,postcard} from './field.mjs'
@@ -23,6 +27,9 @@ const review=Number(new URLSearchParams(location.search).get('review'))
 const reviewing=Number.isInteger(review)&&review>0&&review<=levels.length
 if(reviewing)storage={getItem:()=>null,setItem:()=>{}}
 const save=profile(storage,levels.length),player=save.value
+const winterSave=winterProgress(storage)
+let returnMap=false,training=false
+document.documentElement.classList.toggle('winter',snowSeason)
 document.documentElement.lang=lang==='zh'?'zh-Hans':lang==='pt'?'pt-BR':lang
 document.documentElement.dir=rtl?'rtl':'ltr'
 document.title=tx.title+' · '+tx.era
@@ -62,15 +69,28 @@ function show(name,html,background=false){
 }
 function menu(){
   sound.pause()
+  training=false
+  returnMap=false
   shift=null;field=null;level=null
   $('levers').replaceChildren()
   show('menu',`${languagePicker()}${tools()}<div class="brand">
+    <div class="ribbon">${tx.era}</div><h1>${tx.title}</h1>
     <div class="era">${tx.usa} · ${era}</div>
-    <h1>${tx.title}</h1><div class="ribbon">${tx.era}</div>
-  </div><div class="menuButtons">
+  </div><div class="landing">
+    ${snowSeason?winterCard():''}<div class="menuButtons">
     ${button('play',player.completed===levels.length?tx.replay:player.completed?tx.resume:tx.play)}
     <div>${button('map',icon('map')+tx.map,'secondary')}${button('help',tx.help,'secondary')}</div>
-  </div>`)
+  </div></div>`)
+}
+function pass(id=Math.max(0,winterSave.next)){
+  if(!winterLevels[id])return
+  sound.pause()
+  level=winterLevels[id]
+  shift=null;field=null;training=false
+  $('levers').replaceChildren()
+  show('preview',winterBriefing(level,winterSave,returnMap?tx.map:tx.menu,scheduleButton(),audioButton()))
+  ui.classList.add('pass')
+  ready=loadField(level).then(()=>true,()=>false)
 }
 function help(){
   show('popup',`<article class="ticket compact help"><h2>${tx.help}</h2>
@@ -93,6 +113,7 @@ function mapPage(id=levels[nextId()].station.id,from=id>0?id-1:null){
     <div class="mapSpread">
     <div class="atlas"><div class="mapArt">
     ${routes(unlocked,id)}
+    ${winterPin(winterSave)}
     ${pins.map(([x,y],i)=>{
       const done=levels.filter(l=>l.station.id===i).every(l=>l.id<player.completed)
       const locked=i>unlocked
@@ -161,7 +182,8 @@ function onEvent(type,t){
   sound.play(type,t?.model||0,pan)
   if(type==='enter' && t.west)notice(tx.westAlert)
   if(type==='alarm')notice(t.meet?tx.meet:tx.alarm)
-  if(type==='arrive')notice(t.departed!=null?tx.gone:t.exit!=null?tx.wait:t.target?tx.arrived+' '+t.target:trackLabel(t.secondary)+' '+tx.free)
+  if(type==='arrive')notice(t.departed!=null?tx.gone:t.exit!=null?tx.wait:t.target?
+    (level.station.winter?sidingLabel(t.target,level.station):tx.arrived+' '+t.target):trackLabel(t.secondary)+' '+tx.free)
 }
 async function start(){
   const pending=ready,origin=ui.firstElementChild
@@ -182,7 +204,7 @@ function play(){
   <div class="board"><button class="boardTitle" data-act="sheet">${icon('book')}${scheduleTitle}<span> · ${shiftTitle(level)}</span></button>
     <div id="rows"></div>
   </div><div class="tools">${audioButton()}</div>
-  <div class="where">${level.station.name} <span>· ${level.station.year}</span></div>
+  <div class="where">${level.station.name} <span>· ${level.station.winter?'❄':level.station.year}</span></div>
   <div id="nav"></div>`,true)
   field.hud={board:ui.querySelector('.board'),where:ui.querySelector('.where'),nav:$('nav')}
   if(field.w!==surface.clientWidth||field.h!==surface.clientHeight)field.resize()
@@ -217,8 +239,9 @@ function refresh(force=false){
   if(!force && now-lastUpdate<.12)return
   lastUpdate=now
   $('time').textContent=stamp(now)
-  ui.style.setProperty('--hand',(now*6)+'deg')
-  ui.style.setProperty('--hour',(now*.5-45)+'deg')
+  const winterHour=level.station.winter?(now/level.duration+level.id-3)*5:null
+  ui.style.setProperty('--hand',(winterHour==null?now*6:winterHour*6)+'deg')
+  ui.style.setProperty('--hour',(winterHour==null?now*.5-45:winterHour*.5)+'deg')
   const rank=t=>shift.next(t)?.at??t.end+10000
   const active=shift.trains.filter(t=>t.phase!=='future'&&t.phase!=='done').sort((a,b)=>rank(a)-rank(b))
   const soon=shift.trains.filter(t=>t.phase==='future')
@@ -267,12 +290,19 @@ function pause(){
   ${button('continue',tx.resume)}
   ${scheduleButton()}
   ${button('start',tx.restart,'secondary')}
+  ${level.station.winter||training?button('winter',winter.event,'secondary'):''}
   ${button('menu',tx.menu,'quiet')}
   ${tools()}</article>`,true)
 }
 function result(){
   const win=shift.finished.kind==='win',final=win&&level.id===levels.length-1
-  const saved=!win||save.complete(level.id)
+  const special=level.station.winter
+  const saved=!win||(special?winterSave:save).complete(level.id)
+  if(special&&win){
+    show('result',winterWin(level,winterSave,saved),true)
+    if(winterSave.next<0)sound.play('midnight')
+    return
+  }
   if(final){
     show('finale',`<div class="skyline" role="img" aria-label="${tx.diesel}"></div>
       <header><div class="era">${tx.journey}</div><h1>${tx.bravo}</h1></header>
@@ -290,7 +320,7 @@ function result(){
   show('result'+(win?'':' accident'),`<article class="ticket compact">${win?story:`<div class="issue">${story}</div>`}
     ${saved?'':'<p>'+tx.memory+'</p>'}
     <div class="row">
-      ${stationDone?'':button('map',tx.map,'secondary')}
+      ${special?button('trainFirst',winter.learn+' · 00:35','secondary'):training?button('winter',winter.event,'secondary'):stationDone?'':button('map',tx.map,'secondary')}
       ${win?button('next',stationDone?tx.map:tx.next+' '+(level.id+2)):button('start',tx.retry)}
     </div>
     </article>`,true)
@@ -301,13 +331,19 @@ ui.addEventListener('click',async e=>{
   const [cmd,arg]=el.dataset.act.split(':')
   sound.unlock()
   switch(cmd){
+    case 'winterMap':returnMap=true;pass();break
+    case 'winter':pass();break
+    case 'winterShift':pass(+arg);break
+    case 'exitWinter':returnMap?mapPage(selected):menu();break
+    case 'unbox':player.completed===levels.length?mapPage():preview(nextId());break
+    case 'trainFirst':training=true;preview(0);break
     case 'menu':menu();break
     case 'help':help();break
     case 'model':preview(level.id,+arg);break
     case 'album':show('popup',album(+arg,Math.max(level.id,player.completed-1)));break
     case 'leaveAlbum':preview(level.id,featured);break
     case 'play':preview(player.completed===levels.length?0:nextId());break
-    case 'map':mapPage(level?.station.id??levels[nextId()].station.id);break
+    case 'map':training=false;mapPage(level?.station.winter?4:level?.station.id??levels[nextId()].station.id);break
     case 'level':preview(+arg);break
     case 'index':
     case 'pin':mapPage(+arg,selected);break
@@ -326,11 +362,12 @@ ui.addEventListener('click',async e=>{
     case 'continue':play();break
     case 'sheet':schedule();break
     case 'back':
-      if(sheetBack==='preview')preview(level.id,featured)
+      if(sheetBack==='preview')level.station.winter?pass(level.id):preview(level.id,featured)
       else if(sheetBack==='paused'){play();pause()}
       else play()
       break
     case 'next':{
+      training=false
       const l=levels[level.id+1]
       if(l.station!==level.station)mapPage(l.station.id,level.station.id)
       else preview(l.id)
@@ -356,7 +393,7 @@ window.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     if(screen==='finale')menu()
     else if(screen==='popup')ui.querySelector('[data-act=leaveAlbum],[data-act=menu]')?.click()
-    else if(screen==='preview')ui.querySelector('[data-act=map]').click()
+    else if(screen==='preview')ui.querySelector('[data-act=exitWinter],[data-act=map]').click()
     else if(screen==='mapPage')menu()
     else if(screen==='sheet')ui.querySelector('[data-act=back]').click()
     else if(screen==='paused')play()
@@ -364,5 +401,8 @@ window.addEventListener('keydown',e=>{
   }
   if(screen==='playing' && !e.target.matches?.('#nav input') && ['ArrowLeft','ArrowRight'].includes(e.key))field.focus(e.key==='ArrowLeft'?'start':'end')
 })
+const query=new URLSearchParams(location.search)
+const requested=Number(query.get('shift'))-1
 if(reviewing)preview(review-1)
+else if(query.get('event')==='winter')pass(winterLevels[requested]?requested:undefined)
 else menu()

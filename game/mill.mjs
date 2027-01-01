@@ -1,3 +1,5 @@
+import {facade} from './station.mjs'
+
 // Маска колеса regions[0] в ячейке 360×360 огибает каменную опору и куст.
 let cutout
 const turn=Math.PI*2
@@ -109,4 +111,32 @@ function rim(c){
 
 function shadow(c){
   return lacquer(c,-38,-22,21,21,['#631710','#300806','#50100b'])
+}
+
+// Snow follows the same two eave slopes as the mill sprite. The wheel is
+// still in winter and the little chimney stacks stand above the snow.
+export function snowMill(c,x,y,size){
+  const {d,u,face,side}=facade('regions',0)
+  const at=(a,b)=>[a,b+(a-u)*(a<u?side:face)]
+  c.save()
+  c.translate(x-size/2,y-size*.83)
+  c.scale(size/d,size/d)
+  c.lineJoin='round';c.lineCap='round'
+  const line=(points,color,width,fill=false)=>{
+    c.beginPath()
+    for(const [a,b] of points)c.lineTo(...at(a,b))
+    if(fill){c.closePath();c.fillStyle=color;c.fill()}
+    c.strokeStyle=color;c.lineWidth=width;c.stroke()
+  }
+  const edge=[[97,115],[119,105],[125,105],[143,95],[164,88],[177,81],[200,74]]
+  line([[11,114],[51,74]],'#fff',8)
+  line([[76,65],[144,34],[145,45],[164,55],[180,49],...edge.slice().reverse(),[72,83]],'#d2dcef',5,true)
+  line([[76,64],[144,34]],'#fff',7)
+  line(edge,'#f8fcff',9)
+  line([[51,61],[63,66],[76,60]],'#fff',7)
+  line([[145,23],[162,29],[177,23]],'#fff',7)
+  line([[51,144],[72,131],[91,147]],'#f1f6ff',6)
+  line([[5,169],[16,163],[26,174],[36,172],[44,178]],'#f6faff',12)
+  line([[130,187],[141,175],[153,179]],'#eef6ff',12)
+  c.restore()
 }

@@ -11,8 +11,8 @@ const corners={
 export function footprint({name,index,x,y,size,anchor=.83}){
   const wall=facade(name,index)
   const corner=wall?[wall.u/wall.d,wall.v/wall.d]:corners[name]?.[index]
-  const tree=name==='town'&&index<4
-  const [u,v]=corner??[.5,tree?.95:.9]
+  const tree=name==='town'&&index<4||name==='winter-forest'&&index<3
+  const [u,v]=corner??[.5,name.startsWith('winter-')?anchor:tree?.95:.9]
   const front=x+size*(u-.5),base=y+size*(v-anchor)
   // У деревьев точка опоры находится у корня, ширина кроны нужна только
   // для обнаружения перекрытия на экране.

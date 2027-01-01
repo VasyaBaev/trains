@@ -1,9 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {stations,levels} from '../game/campaign.mjs'
-import {Railway,project,unproject,crossX,bodyWidth,bufferFace} from '../game/railway.mjs'
+import {Railway,unproject,crossX,bodyWidth,bufferFace} from '../game/railway.mjs'
 import {junctions,route} from '../game/simulation.mjs'
 import {consist} from '../game/consist.mjs'
+import {platformCast} from '../game/walkers.mjs'
+import {footprint} from '../game/depth.mjs'
+import {stationSite} from '../game/station.mjs'
+import {winterLevels} from '../game/winter-campaign.mjs'
 import {platform,landing,passengerPosition,drawPlatforms,drawFreight} from '../game/platforms.mjs'
 
 const yards=stations.map(s=>new Railway(s,junctions(s)))
@@ -44,7 +48,8 @@ test('Первый путь использует существующий пер
     const {main,start,end,inner,outer}=platform(rail,1)
     assert.equal(main,true)
     assert.ok(start+crossX*outer<=rail.stop(1)-60+1e-7)
-    assert.ok(Math.abs(end+crossX*outer-360-rail.stop(1))<1e-7)
+    assert.ok(start<=rail.stop(1)+bufferFace)
+    assert.ok(end>rail.stop(1)+300)
     assert.deepEqual([inner,outer],[upper-138,upper-32])
     // Приподнятый настил проецируется на z единиц ближе к соседнему пути.
     const raised=platform(rail,2)
@@ -61,12 +66,14 @@ test('В первой смене оба пассажира выходят на �
   assert.equal(stop.car.id,1)
   assert.equal(stop.door,stop.car.a)
   const walkers=[0,1].map(index=>passengerPosition(stop,index,5,false))
-  assert.ok(walkers[0].a>walkers[1].a && walkers[1].a>stop.door)
+  assert.ok(walkers.every(p=>p.a>stop.door))
+  const {hall,entrance}=stationSite(rail,stop.deck)
+  const front=footprint(hall)
   for(const p of walkers){
-    const [x,y]=project(p.a,p.b)
-    assert.ok(x<=178.00001 && x>=112)
-    assert.ok(y+x/2<=rail.line(1).side(0)-60)
-    assert.equal(p.b,stop.path)
+    assert.ok(p.a>front.a0&&p.a<front.a1)
+    assert.ok(Math.abs(p.a-entrance.a)<1e-7)
+    assert.ok(Math.abs(p.b-entrance.b)<1e-7)
+    assert.ok(p.b>front.b1&&p.b<front.b1+10)
     assert.equal(p.z,0)
     assert.equal(p.walking,false)
     assert.ok(p.a>=stop.deck.start+12 && p.a<=stop.deck.end-12)
@@ -100,11 +107,14 @@ test('От двери к ступеням и вдоль настила можн�
         if(p.a!==door){
           assert.equal(p.z,deck.z)
           assert.ok(p.b<=deck.outer-7)
-          if(deck.main)assert.ok(p.a>door)
+          if(deck.main)assert.ok(Math.abs(p.b-stop.entrance.b)<=Math.abs(stop.path-stop.entrance.b)+1e-8)
         }
         previous=p
       }
-      assert.deepEqual(previous,passengerPosition(stop,i,0,true))
+      const still=passengerPosition(stop,i,0,true)
+      assert.deepEqual(still,passengerPosition(stop,i,5,true))
+      assert.ok(Math.abs(previous.a-still.a)<=8.01&&Math.abs(previous.b-still.b)<1e-8)
+      assert.ok(!still.walking&&still.alpha===1)
     }
   }
   assert.deepEqual([...seen].sort(),[1,2,3,4])
@@ -143,4 +153,46 @@ test('После открытия семафора точка высадки о�
       assert.deepEqual(passengerPosition(parked,i,3,false),passengerPosition(stop,i,3,false))
     }
   }
+})
+
+test('Каждая пассажирская остановка ведёт к своему входу или на безопасную часть островка',()=>{
+  let count=0
+  for(const l of [...levels,...winterLevels]){
+    const s=l.station,rail=new Railway(s,junctions(s))
+    for(const t of l.trains.filter(t=>t.target&&isPassenger(t))){
+      count++
+      const chosen=Object.fromEntries(route(s,t))
+      const train=consist(rail,{...t,chosen},t.end)
+      for(const snow of s.winter?[true]:[0,4].includes(s.id)?[false,true]:[false]){
+        const stop=landing(rail,t,train,snow),{deck,door,entrance}=stop
+        const context=s.name+' / '+(l.id+1)+' / '+t.id
+        const f=deck.main?footprint(stationSite(rail,deck,snow).hall):null
+        if(f)assert.ok(door>=f.a0&&door<=f.a1,context+' — дверь вагона у фасада')
+        assert.ok(door-8>=deck.start&&door+8<=deck.end,context+' — лестница')
+        const last=[0,1].map(i=>passengerPosition(stop,i,4.3,false))
+        for(const [index,p] of last.entries()){
+          assert.ok(!p.walking&&p.z===deck.z,context)
+          if(f){
+            assert.ok(p.a>=f.a0&&p.a<=f.a1&&p.b>f.b1&&p.b<=f.b1+8,context)
+            assert.ok(Math.abs(p.a-entrance.a-index*entrance.second)<1e-7,context)
+          }else if(deck.stairs){
+            assert.ok(p.a<deck.stairs.a-deck.stairs.half&&p.b===deck.stairs.b,context)
+          }else assert.ok(p.a<door&&p.a>deck.start,context)
+        }
+        for(let frame=0;frame<300;frame++){
+          const people=[0,1].map(i=>passengerPosition(stop,i,frame/60,false)).filter(p=>p.alpha>.05)
+          for(const p of people){
+            if(p.z>deck.z)assert.equal(p.a,door)
+            else assert.ok(p.b<=deck.outer&&p.b>=deck.inner&&p.a>deck.start&&p.a<deck.end,context)
+            if(f)assert.ok(p.b>f.b1,context)
+          }
+          if(people.length===2)assert.ok(Math.hypot(people[0].a-people[1].a,people[0].b-people[1].b)>9,context)
+          if(f&&people.length)for(const q of platformCast(deck,t.end+frame/60)){
+            for(const p of people)assert.ok(Math.hypot(p.a-q.a,p.b-q.b)>10,context+' — встречающие')
+          }
+        }
+      }
+    }
+  }
+  assert.equal(count,69)
 })

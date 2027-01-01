@@ -19,6 +19,12 @@ const survey=[
 // Размер ячейки и три замера линии цоколя на каждом листе. Отдельно
 // измеряем деревянное крыльцо лавки и торцы городских кварталов.
 const buildings={
+  'winter-objects':[418,{
+    0:[135,397,28,356,386,306],
+    1:[144,375,25,341,408,296],
+    2:[125,371,23,348,407,265]
+  }],
+  'winter-forest':[640,{3:[205,611,32,498,601,401]}],
   stations:[376,survey],
   town:[180,{5:[100,177,10,149,169,146]}],
   regions:[220,{
@@ -48,17 +54,26 @@ const surveyed=Object.fromEntries(Object.entries(buildings).map(([sheet,[d,rows]
 export const facade=(sheet,index)=>surveyed[sheet]?.[index]
 export const walls=id=>facade('stations',id)
 
+// Position along the track-facing wall. Sacramento has an open bay,
+// New York a portico. The two snowy depots use different doorways.
+const entryFraction=[.59,.50,.54,.39,.50,.54,.50,.48,.56,.54]
+const snowyEntry=[.485,.52,.75]
+
 // Верхняя площадка составляет одно целое с настилом для пассажиров.
 // За всеми четырьмя углами здания остаётся видимая полоса пола.
-export function stationSite(rail,deck){
-  const index=rail.s.id,size=index>5?263:235
-  const {u,v,left,right}=walls(index)
-  const scale=size/376
-  const setback=index>=6&&index!==8?61:25
-  const a=deck.end-setback-right*scale,b=deck.outer-88
+export function stationSite(rail,deck,snow=false){
+  const id=rail.s.id,size=snow&&rail.s.winter?254:id>5?263:235
+  const name=snow?'winter-objects':'stations'
+  const index=snow?(rail.s.winter?0:id===0?1:2):id
+  const {d,u,v,left,right}=facade(name,index)
+  const scale=size/d
+  const a=rail.stop(1)+(rail.s.winter?69:id>=6?66:62),b=deck.outer-88
+  const door=(snow?snowyEntry:entryFraction)[index]
+  const second=!snow&&id===7?.08*right*scale:0
   const [x,y]=project(a,b)
   return {
-    hall:{name:'stations',index,size,x:x+(188-u)*scale,y,anchor:v/376},
+    entrance:{a:a+right*scale*door,b:b+6,second},
+    hall:{name,index,size,x:x+(d/2-u)*scale,y,anchor:v/d},
     apron:{start:a-17,end:a+right*scale+16,inner:b-left*scale/crossX-18,outer:deck.inner}
   }
 }
@@ -84,9 +99,9 @@ export function drawFacade(c,img,index,x,y,size,anchor,n,{d,pad,u,side,face}){
   c.drawImage(cache.get(index),x-size/2,y-size*anchor-extra,size,size+2*extra)
 }
 
-export function drawForecourt(c,deck,apron,id){
+export function drawForecourt(c,deck,apron,id,snow=false){
   const stone=id>=6
-  const [rim,ground,light,grain]=stone?['#766453','#dbcfb8','#fff7df','#ab9e8a']:
+  const [rim,ground,light,grain]=snow?['#71616a','#ceb39e','#f6e4d3','#a78776']:stone?['#766453','#dbcfb8','#fff7df','#ab9e8a']:
     id===3?['#7f4829','#dc9963','#ffc187','#a05d36']:['#995c32','#e6be84','#ffda99','#b38551']
   const patch=({start,end,inner,outer},lift)=>{
     c.save()

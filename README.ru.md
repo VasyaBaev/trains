@@ -4,6 +4,8 @@
 
 Два гудка, одна стрелка. Грузовой должен попасть в тупик 2, а пассажирский следом за ним — в тупик 1. Успеете вернуть стрелку?
 
+❄️ В [«Волшебном экспрессе»](https://vasyabaev.github.io/trains/?lang=ru&event=winter) вас ждут три смены на Фонарном перевале. Успейте доставить подарок на платформу ¾ до полуночи. Снежинка на карте открывает станцию круглый год. Прогресс 33 исторических смен сохраняется отдельно.
+
 <p align="center"><a href="https://vasyabaev.github.io/trains/?lang=ru"><img src="docs/media/play-ru.svg" width="308" alt="Играть в браузере"></a></p>
 <p align="center"><a href="https://vasyabaev.github.io/trains/?lang=ru"><img src="assets/cover.webp" width="860" alt="Играть в браузере"></a></p>
 

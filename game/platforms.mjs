@@ -1,5 +1,6 @@
 import {support} from './depth.mjs'
-import {project,clamp,smooth,crossX,bodyWidth} from './railway.mjs'
+import {stationSite} from './station.mjs'
+import {project,clamp,smooth,crossX,bodyWidth,bufferFace} from './railway.mjs'
 import {height} from './consist.mjs'
 import {drawWalker,heading,turnToward} from './walkers.mjs'
 
@@ -8,17 +9,20 @@ import {drawWalker,heading,turnToward} from './walkers.mjs'
 export function platform(rail,lane){
   const b=rail.line(lane).side(0)
   if(lane===1){
-    // Существующий большой перрон из Field.landscape. На ближней к поезду
-    // кромке b = upper − 32, а длина учитывает сдвиг упора и дальнюю дверь.
-    const edge=b-32
-    const shift=rail.stop(1)
-    return {main:true,shift,start:shift+Math.min(86,-60-crossX*edge),end:shift+360-crossX*edge,inner:edge-106,outer:edge,z:0}
+    // The forecourt begins beside the buffer. Its far end also anchors the
+    // staff routes, parcels and street furniture, independently of track b.
+    const edge=b-32,stop=rail.stop(1)
+    const end=stop+(rail.s.winter?309.36:rail.s.id>=6?389:334)
+    const shift=end+crossX*edge-360
+    return {main:true,shift,stop,start:stop+bufferFace-14,end,inner:edge-106,outer:edge,z:0}
   }
   const previous=lane===4?0:lane-1
   const other=rail.line(previous).side(0)
   // На верхней ветке доступ к платформе открыт со стороны второго здания.
   const start=rail.stop(lane),limit=other<b?other+38:-Infinity
-  return {main:false,start:start+43,end:start+(rail.s.id>=6?267:154),inner:Math.max(b-68,limit),outer:b-30,z:5}
+  const deck={main:false,start:start+12,end:start+(rail.s.id>=6?267:154),inner:Math.max(b-68,limit),outer:b-30,z:5}
+  if(rail.s.id>=6&&lane===2)deck.stairs={a:deck.end-20,b:(deck.inner+deck.outer)/2,z:deck.z,half:16,radius:6}
+  return deck
 }
 
 function polygon(c,color,...points){
@@ -70,7 +74,7 @@ export function drawPlatforms(c,rail){
   }
 }
 
-export function landing(rail,t,train){
+export function landing(rail,t,train,snow=!!rail.s.winter){
   const deck=platform(rail,t.target)
   // За вагоном-рестораном идёт обычный пассажирский вагон.
   const car=t.wagon===7?train.cars.at(-1):train.wagon
@@ -78,8 +82,9 @@ export function landing(rail,t,train){
   const door=car.a-(vestibule?25*car.scale:0)
   const rise=4+14*height*car.scale
   const sill=car.b-14*bodyWidth
-  const path=deck.main?car.b-64:(deck.inner+deck.outer)/2
-  return {deck,car,door,rise,sill,path}
+  const path=deck.main?car.b-64:deck.stairs?.b??deck.inner+Math.min(10,(deck.outer-deck.inner)/2)
+  const entrance=deck.main?stationSite(rail,deck,snow).entrance:null
+  return {deck,car,door,rise,sill,path,entrance}
 }
 
 function stairs(c,{door:a,rise,sill:b,deck,car},open){
@@ -102,17 +107,33 @@ function stairs(c,{door:a,rise,sill:b,deck,car},open){
   }
 }
 
-// Сначала спуск поперёк пути, затем движение строго вдоль настила.
+// Сначала спуск поперёк пути, затем подход к входу или к лестнице.
 export function passengerPosition(stop,index,age,reduced){
   const {door,sill,rise,path,deck}=stop
   const t=reduced?5:age-index*.72
-  // На главном перроне оба идут к зданию. Первый проходит дальше,
-  // второй останавливается у подхода. На островном расходятся вдоль края.
-  const side=deck.main||index?1:-1
-  const length=deck.main?Math.min(158+deck.shift-crossX*path-door,194)-index*32:
-    Math.min(34,index?deck.end-door-12:door-deck.start-12)
+  // The first leg ends on the deck. Only then can a passenger turn.
+  if(stop.entrance){
+    // Arrive at the same threshold in sequence, except for paired entrances.
+    const offset=reduced&&!stop.entrance.second?(index?8:-8):index?stop.entrance.second:0
+    const da=stop.entrance.a+offset-door,db=stop.entrance.b-path
+    const across=sill-path,walk=Math.hypot(da,db)
+    const speed=54
+    const distance=clamp(t*speed,0,across+walk)
+    const k=clamp((distance-across)/walk)
+    const a=door+k*da,b=sill-Math.min(distance,across)+k*db
+    const z=rise*(1-clamp((b-sill)/(deck.outer-2-sill)))
+    const toward=turnToward(heading(0,-1),heading(da,db),(distance-across+5)/10)
+    const direction=turnToward(toward,heading(0,-1),(distance-across-walk+9)/9)
+    const alpha=reduced?1:smooth(t/.2)*(1-smooth((t-(across+walk)/speed)/.26))
+    return {a,b,z,alpha,walking:t>0&&distance<across+walk,direction,distance}
+  }
+  // Island passengers wait at the station end or approach the stairs
+  // from their open side. They never continue over the neighbouring rails.
+  const side=deck.stairs?1:-1
+  const destination=deck.stairs?deck.stairs.a-deck.stairs.half-7-index*17:deck.start+15+index*18
+  const length=Math.max(0,side*(destination-door))
   const across=sill-path
-  const speed=deck.main?58:48
+  const speed=48
   const distance=Math.min(across+length,Math.max(0,t*speed))
   const a=door+side*Math.max(0,distance-across)
   const b=sill-Math.min(distance,across)
@@ -120,13 +141,13 @@ export function passengerPosition(stop,index,age,reduced){
   // Спиной к камере при спуске, затем вдоль перрона, у цели — к спутнику.
   const along=heading(side,0)
   const leave=turnToward(heading(0,-1),along,(t-across/speed+.12)/.24)
-  const look=deck.main?heading(index?1:-1,0):heading(-side,0)
+  const look=deck.stairs?along:heading(0,-1)
   const direction=turnToward(leave,look,(t-(across+length)/speed)/.48)
   return {a,b,z,alpha:smooth(t/.2),walking:t>0 && distance<across+length,direction,distance}
 }
 
-export function drawPassengers(c,rail,t,train,age,reduced,trainAlpha,sheet,enqueue=(_,draw)=>draw()){
-  const stop=landing(rail,t,train)
+export function drawPassengers(c,rail,t,train,age,reduced,trainAlpha,sheet,enqueue=(_,draw)=>draw(),snow=!!rail.s.winter){
+  const stop=landing(rail,t,train,snow)
   if(trainAlpha>0)enqueue(support(project(stop.door,stop.sill-5),7,5),()=>{
     c.save()
     c.globalAlpha*=trainAlpha
@@ -147,11 +168,21 @@ export function drawPassengers(c,rail,t,train,age,reduced,trainAlpha,sheet,enque
   }
 }
 
+const deliveryPoint=({deck,door})=>deck.main?door+55:Math.max(deck.start+14,door-48)
+
+// The delivered present stays with the platform when the train fades out.
+export function drawParcel(c,rail,t,train,art,enqueue){
+  const stop=landing(rail,t,train)
+  const [x,y]=point(deliveryPoint(stop),stop.path,stop.deck.z)
+  const sheet=art['winter-objects'],d=sheet.width/3
+  enqueue(support([x,y+stop.deck.z],10,8),()=>c.drawImage(sheet,d,2*d,d,d,x-16,y-30,32,32))
+}
+
 export function drawFreight(c,rail,t,train,age,reduced,art,enqueue=(_,draw)=>draw()){
   const stop=landing(rail,t,train)
   const {door,path,deck}=stop
   const dir=stop.deck.main?1:-1
-  const depot=dir>0?door+55:Math.max(stop.deck.start+14,door-48)
+  const depot=deliveryPoint(stop)
   const walk=Math.abs(depot-door)-20
   const tank=t.wagon===6
   const u=reduced?1:clamp(age/2.1)
@@ -169,7 +200,8 @@ export function drawFreight(c,rail,t,train,age,reduced,art,enqueue=(_,draw)=>dra
   const a=door+dir*(u*walk-5)
   enqueue(support(project(a,path)),()=>drawWalker(c,art.walkers,tank?14:10,{a,b:path,z:deck.z,
     distance:walk*u,direction:turnToward(heading(dir,0),heading(0,1),(u-.86)/.14),walking:u<1},38))
-  const d=art.town.width/4
+  if(t.gift)return
   const [x,y]=point(depot,path,deck.z)
+  const d=art.town.width/4
   enqueue(support([x,y+deck.z],9,8),()=>c.drawImage(art.town,2*d,d,d,d,x-14,y-23,28,28))
 }

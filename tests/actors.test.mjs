@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import {stepPose,wheelAngle} from '../game/actors.mjs'
 
 import {heading,turnToward,walkFrame,platformCast} from '../game/walkers.mjs'
-import {crossX} from '../game/railway.mjs'
 
 function close(actual,expected){
   assert(Math.abs(actual-expected)<1e-8,`${actual} ≠ ${expected}`)
@@ -65,15 +64,15 @@ test('Восемь ракурсов различают движение к зр�
 })
 
 test('Носильщик, дежурный и попутчики поворачивают на настиле, обходят проём и остаются в границах',()=>{
-  const edge=-132
+  const edge=-132,deck={stop:0,outer:edge}
   const faces=new Set(),directions=new Map()
-  let before=platformCast(edge,0)
+  let before=platformCast(deck,0)
   for(let t=1;t<=2400;t++){
-    const row=platformCast(edge,t/60)
+    const row=platformCast(deck,t/60)
     for(const [i,p] of row.entries()){
-      const u=p.a+crossX*edge,v=edge-p.b
+      const u=p.a,v=edge-p.b
       assert.ok(u>=-60 && u<=360 && v>=5 && v<=106)
-      assert.ok(Math.abs(u-63*crossX)>21 || Math.abs(v-63)>10)
+      assert.ok(Math.abs(u-44)>21 || Math.abs(v-63)>10)
       const d=Math.hypot(p.a-before[i].a,p.b-before[i].b)
       assert.ok(d<.36)
       const delta=Math.abs(p.direction-before[i].direction)
@@ -90,8 +89,8 @@ test('Носильщик, дежурный и попутчики поворач�
 
 test('В режиме уменьшенного движения на перроне отсутствует ходьба',()=>{
   for(const greeting of [0,1]){
-    const rest=platformCast(-98,0,greeting,true)
+    const rest=platformCast({stop:0,outer:-98},0,greeting,true)
     assert.ok(rest.every(p=>!p.walking))
-    assert.deepEqual(platformCast(-98,74,greeting,true),rest)
+    assert.deepEqual(platformCast({stop:0,outer:-98},74,greeting,true),rest)
   }
 })

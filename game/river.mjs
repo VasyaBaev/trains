@@ -77,7 +77,9 @@ for(let i=0;i<=24;i++){
     'rgb('+[124-95*t,222-67*t,202-23*t].map(Math.round).join(',')+')'])
 }
 
-export function drawRiver(c,left,right,road,stationId){
+const ice=[[14,2,0,'#eef1fa'],[11,1,0,'#fefeff'],[5,1,0,'#c4d5e8'],[3,.6,0,'#eaf6ff'],[0,0,0,null]]
+
+export function drawRiver(c,left,right,road,stationId,frozen=null){
   const base=road+center
   const frames=[]
   // Сетка привязана к столу, чтобы изгибы и галька не ползли при прокрутке.
@@ -90,7 +92,7 @@ export function drawRiver(c,left,right,road,stationId){
   }
   c.save()
   // Островки отмели шире на внутреннем берегу поворота.
-  for(const [margin,grain,shelf,color] of water){
+  for(const [margin,grain,shelf,color] of frozen?ice:water){
     c.beginPath()
     for(const side of [-1,1]){
       for(let i=0;i<frames.length;i++){
@@ -100,9 +102,10 @@ export function drawRiver(c,left,right,road,stationId){
       }
     }
     c.closePath()
-    c.fillStyle=color
+    c.fillStyle=color??c.createPattern(frozen,'repeat')
     c.fill()
   }
+  if(frozen){c.restore();return}
   for(const {u,a,b,half,slope} of frames){
     const random=k=>Math.abs(Math.sin(u*.473+stationId+k*2.17)*2381)%1
     if(random(7)<.2){

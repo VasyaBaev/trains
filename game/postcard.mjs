@@ -6,10 +6,12 @@ import {Railway,crossX} from './railway.mjs'
 import {consist} from './consist.mjs'
 import {drawConsist} from './rolling.mjs'
 import {drawTracks} from './track.mjs'
+import {snowBase,drift} from './drifts.mjs'
+import {snowy,winterProp} from './snow.mjs'
 
 // Прямой въезд первой станции. В кадре виден только участок до стрелки.
 const approach=new Railway(stations[0],junctions(stations[0]))
-const columns={town:4,regions:3,stations:2}
+const columns={town:4,regions:3,stations:2,'winter-objects':3,'winter-forest':2,'winter-trim':2}
 // Момент после въезда и камера подобраны по длине состава вместе с паром.
 const framing={
   short:{time:.2,zoom:2.3,x:575,y:319},
@@ -49,17 +51,29 @@ function platform(c){
 }
 
 function landscape(c,art,station,train){
-  const town=(index,x,y,size,anchor)=>place(c,art,'town',index,x,y,size,anchor)
+  const snow=snowy(station)
+  const town=(index,x,y,size,anchor)=>{
+    const o={name:'town',index,size,anchor}
+    if(snow)winterProp(o)
+    place(c,art,o.name,o.index,x,y,o.size,o.anchor)
+  }
   const {id}=station
-  c.fillStyle=c.createPattern(art.grass,'repeat')
-  c.fillRect(0,0,1000,400)
-  c.fillStyle=id<3?'#68963333':id<6?'#c58d3738':'#61856240'
-  c.fillRect(0,0,1000,400)
+  if(snow)snowBase(c,art,0,1000,0,200)
+  else{
+    c.fillStyle=c.createPattern(art.grass,'repeat')
+    c.fillRect(0,0,1000,400)
+    c.fillStyle=id<3?'#68963333':id<6?'#c58d3738':'#61856240'
+    c.fillRect(0,0,1000,400)
+  }
   for(let i=0;i<=8;i++)town((id+i)%2,i*99,65+Math.sin(i*4)*27,160)
   town(1,46,213,218)
   town(0,325,125,166)
   platform(c)
-  place(c,art,'stations',id,192,266,330)
+  if(snow){
+    c.save();c.translate(0,478);drift(c,art,2,117,-8,98);drift(c,art,0,432,-15,56);c.restore()
+  }
+  if(snow)place(c,art,'winter-objects',id===0?1:2,192,266,330,.89)
+  else place(c,art,'stations',id,192,266,330)
   place(c,art,id<6?'town':'regions',id<6?4:2,429,162,166)
   town(15,377,253,79,.96)
   if([0,2,6,8].includes(train.wagon)){
@@ -88,7 +102,7 @@ export function drawPostcard(canvas,art,station,train){
   c.translate(x,y)
   c.scale(zoom,zoom)
   c.translate(-shot.engine.x,-shot.engine.y)
-  drawTracks(c,approach,shot.engine.x-x/zoom,shot.engine.x+(1000-x)/zoom)
+  drawTracks(c,approach,shot.engine.x-x/zoom,shot.engine.x+(1000-x)/zoom,snowy(station))
   drawConsist(c,art,approach,shot,t,time,false)
   c.restore()
 }

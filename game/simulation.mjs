@@ -1,6 +1,8 @@
 import {vehicleScale,axleSpan,yardLength,terminus} from './dimensions.mjs'
 import {Railway} from './railway.mjs'
 import {transitLabel} from './signs.mjs'
+import {itinerary} from './campaign.mjs'
+import {uiText as tx} from './locales/ui.mjs'
 import {switchName} from './locale.mjs'
 import {report} from './locales/news.mjs'
 
@@ -186,6 +188,8 @@ export class Shift {
       }else if(now>=t.end){
         const track=actual(this.s,t)
         if(track!==t.target){
+          // Для зимней газеты повторяем именно надпись расписания, включая «¾».
+          if(this.s.winter)return this.finish(t.target?'error':'crash',tx.schedule+' · '+itinerary(t,this.s),t)
           if(!t.target) return this.finish('crash',report.derail(track,transitLabel(this.s,t.secondary)),t)
           if(!track) return this.finish('error',report.missed(t.target),t)
           return this.finish('error',report.wrongBay(track,t.target),t)
