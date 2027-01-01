@@ -74,29 +74,101 @@ function pasture(c,x,b,i){
 
 function wharf(c,x,b,w,depth){
   plot(c,x,b,rect=>{
-    rect(0,3,w+4,depth+6,'#56351c90')
+    rect(0,3,w,depth+6,'#56351c90')
     rect(0,0,w,depth,'#8e572c')
-    for(let u=6;u<w;u+=12){
-      rect(u-w/2,0,11,depth,u%24===6?'#d89650':'#e5ac67')
-      rect(u-w/2-4,0,1.5,depth,'#ffcf87')
+    // Целое число досок между торцевыми планками, в том числе на
+    // коротких секциях у проездов. За пределы настила не выступает край.
+    const count=Math.max(1,Math.round((w-6)/12)),pitch=(w-6)/count
+    for(let i=0;i<count;i++){
+      const u=3+(i+.5)*pitch-w/2
+      rect(u,0,pitch-1,depth,i%2===0?'#d89650':'#e5ac67')
+      rect(u-pitch/2+2,0,1.5,depth,'#ffcf87')
     }
-    for(const v of [-1,1])rect(0,v*(depth/2-3),w,4,'#a86633')
+    for(const v of [-1,1]){
+      rect(0,v*(depth/2-3),w,4,'#a86633')
+      rect(v*(w/2-2),0,2,depth-2,'#bb7941')
+    }
   })
 }
 
 function timber(c,x,b){
-  // Три ряда пиломатериалов на двух подкладках.
+  // Брус лежит вдоль путей. Верх, ближний борт и спил видны в трёх
+  // плоскостях. Высота поднимает каждую из них строго по вертикали.
+  const side=(u,v,h,end,paint)=>{
+    const [dx,dy]=project(u,v)
+    c.save()
+    c.transform(end?crossX:1,end?1-crossX/2:-.5,0,1,x+dx,b-x/2+dy-h)
+    paint((a,y,w,d,color)=>{
+      c.fillStyle=color
+      c.fillRect(a,y,w,d)
+    })
+    c.restore()
+  }
   plot(c,x,b,rect=>{
-    rect(3,5,115,54,'#46271364')
-    for(const u of [-37,37])rect(u,0,9,56,'#6a4026')
-    for(const v of [13,5,-3]){
-      rect(0,v,110,34,'#9b4f21')
-      rect(-4,v-4,110,34,'#f4ad50')
-      rect(-4,v-5,110,30,'#cc7932')
-    }
-    for(const v of [-23,-15,-7,1])rect(-4,v,110,7,'#f6c47b')
-    for(const u of [-36,29])rect(u,-10,4,34,'#705038')
+    rect(4,6,110,50,'#5f371f42')
+    rect(1,2,106,45,'#4a251378')
+    for(const u of [-36,36])rect(u,1,13,61,'#42271599')
   })
+  for(const u of [-36,36]){
+    plot(c,x,b-7,rect=>rect(u,0,10,56,'#d38742'))
+    side(u-5,-28,7,true,rect=>{
+      rect(0,0,56,7,'#65341c')
+      rect(1,1,54,4,'#994c28')
+    })
+    side(u-5,28,7,false,rect=>{
+      rect(0,0,10,7,'#61331e')
+      rect(1,1,8,5,'#c8803e')
+    })
+  }
+  // Смещение торцов оставляет видимой кромку нижней доски.
+  for(let row=0;row<3;row++){
+    const h=15+8*row
+    for(let i=0;i<4;i++){
+      const v=i*11-22,u=-53+(row*3+i*2)%5
+      plot(c,x,b-h,rect=>{
+        rect(u+51,v+5.5,102,11,'#94431e')
+        rect(u+51,v+5.5,101,10,i%2?'#f8b654':'#ffca71')
+        rect(u+51,v+1,101,1,'#ffe7a0')
+        rect(u+1,v+5.5,1,10,'#ffdf88')
+        if(row===2){
+          rect(8-i*5,v+5,22+i*3,.85,'#c4733266')
+          rect(-11+i*6,v+7,15,.9,'#fff1b88c')
+        }
+      })
+      side(u,v,h,true,rect=>{
+        rect(0,0,11,8,'#793714')
+        rect(.55,.45,10,6.8,(row+i)%2?'#f6a548':'#f9b856')
+        rect(.6,.45,9.9,1,'#ffe089')
+        const turn=(i+row*3)*1.7
+        c.beginPath()
+        c.ellipse(5+(i%2),4.2,2.8,1.7,0,turn,turn+4.4)
+        c.strokeStyle='#b4532199'
+        c.lineWidth=.85
+        c.stroke()
+      })
+      side(u,v+11,h,false,rect=>{
+        // У внутренних брусьев виден только выступающий край спила.
+        const length=i===3?102:6
+        rect(0,0,length,8,'#773114')
+        rect(1,.4,length-2,6.6,row%2?'#cd6327':'#dc772e')
+        rect(1,.4,length-2,1,'#ffbc54')
+        if(i===3)rect(34+row*7,4,27,1,'#a43f1b80')
+      })
+    }
+  }
+  for(const u of [-31,31]){
+    plot(c,x,b-31,rect=>{
+      rect(u,0,4.5,44,'#402e21')
+      rect(u-.5,0,2.5,44,'#826555')
+    })
+    side(u-2.25,22,31,false,rect=>{
+      rect(0,0,4.5,24,'#39231c')
+      rect(.5,0,2.5,24,'#704736')
+      rect(-1,8,6.5,6,'#5e3016')
+      rect(-.5,8,5.5,4.8,'#f8ba56')
+      rect(.6,9,3.3,2.8,'#754022')
+    })
+  }
 }
 
 function street(c,left,right,road,id,band){

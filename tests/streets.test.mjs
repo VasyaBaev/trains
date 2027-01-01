@@ -6,7 +6,7 @@ import {Shift} from '../game/simulation.mjs'
 import {Railway,project} from '../game/railway.mjs'
 import {intersects} from '../game/depth.mjs'
 import {surroundings} from '../game/neighborhood.mjs'
-import {boulevardAxis} from '../game/streets.mjs'
+import {boulevardAxis,cityBlocks} from '../game/streets.mjs'
 import {trafficAt,streetLife} from '../game/street-life.mjs'
 import {bankAt,riverOffset} from '../game/river.mjs'
 
@@ -27,6 +27,68 @@ const obstacles=({town,props})=>[
   ...props.map(p=>p.foot),
   ...town.furniture.map(({kind,a,b})=>box(a,b,kind==='bench'?19:kind==='parked'?14:3,kind==='parked'?25:4))
 ]
+
+test('На изгибах бульвара переулки прорезают водостоки, бордюры оставляют перекрёстки открытыми',()=>{
+  for(const s of cities){
+    const a=96+2*[408,348,426,384][s.id-6]
+    const strips=[],curbs=[]
+    let points=[]
+    const c=new Proxy({
+      beginPath(){points=[]},
+      moveTo(x,y){points.push([x,y])},
+      lineTo(x,y){points.push([x,y])},
+      fill(){
+        if(points.length<4||points.length%2)return
+        const [x,y]=points[0],[end]=points[points.length/2-1]
+        const start=points.at(-1)[1]
+        const d=val=>Math.round((boulevardAxis(s.id,x)-val)*100)/100
+        const span=[Math.min(d(y),d(start)),Math.max(d(y),d(start))]
+        if(span[1]-span[0]<100)return
+        if(x===a-33&&end===a+33)strips.push(span)
+        if((Math.abs(x-a)===33||Math.abs(end-a)===33)&&end-x===6)curbs.push(span)
+      }
+    },{get:(target,key)=>target[key]??(()=>{})})
+    cityBlocks({c,s,upper:-100,lower:120,x0:-100,w:1800,road:400,waterline:320,noise:()=>.5,put(){},wharf(){}})
+    for(const center of [0,237,474,711]){
+      const r=center?30:44
+      assert.ok(strips.some(([lo,hi])=>lo<=center+r-10&&hi>center+r),s.name)
+      if(center)assert.ok(strips.some(([lo,hi])=>lo<center-r&&hi>=center-r+10),s.name)
+      assert.ok(curbs.length>0&&curbs.every(([lo,hi])=>lo>=center+r||hi<=center-r),s.name)
+    }
+  }
+})
+
+test('Закруглённые концы газонов не заходят на бордюр даже на изгибе улицы',()=>{
+  for(const s of cities){
+    let a,b,angle,arcs,count=0
+    const c=new Proxy({
+      translate(x,y){a=x;b=y;angle=0},
+      rotate(v){angle=v},
+      beginPath(){arcs=[]},
+      arc(...values){arcs.push(values)},
+      fill(){
+        if(!arcs?.length)return
+        assert.equal(arcs.length,2)
+        assert.ok(arcs[0][0]>0&&arcs[0][0]===-arcs[1][0])
+        count++
+        for(const [u,v,r,start,end] of arcs){
+          assert.ok(r>0&&Math.abs(end-start-Math.PI)<1e-7)
+          for(let i=0;i<=12;i++){
+            const t=start+(end-start)*i/12
+            const x=u+r*Math.cos(t),y=v+r*Math.sin(t)
+            const along=a+x*Math.cos(angle)-y*Math.sin(angle)
+            const across=b+x*Math.sin(angle)+y*Math.cos(angle)
+            const distance=across<0?boulevardAxis(s.id,along)-across:across-400
+            assert.ok(Math.abs(distance)>51.5,s.name+' у проспекта')
+            for(let k=1;k<=3;k++)assert.ok(Math.abs(distance-k*237)>37,s.name+' у боковой улицы')
+          }
+        }
+      }
+    },{get:(target,key)=>target[key]??(()=>{})})
+    cityBlocks({c,s,upper:-100,lower:120,x0:-100,w:1800,road:400,waterline:320,noise:()=>.1,put(){},wharf(){}})
+    assert.ok(count>10,s.name)
+  }
+})
 
 test('Пешеходы обходят клумбы, фасады и скамьи, не выходят на рельсы и мостовую',()=>{
   for(const s of cities){

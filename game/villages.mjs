@@ -13,12 +13,62 @@ const lanes=[
   [-128,'#cfaa60',30,287,742]
 ]
 
-export function village({c,s,upper,x0,w,road,waterline,each,put,region,noise,plot,pasture,wharf,timber}){
+// У всех прямоугольников один обход. Заливка nonzero объединяет их в одно
+// покрытие даже на поворотах, у калиток и там, где дорожка входит во двор.
+function dirt(c,parts,soil,noise,mouth,street){
+  c.save()
+  c.transform(1,-.5,crossX,1-crossX/2,0,0)
+  const layer=(pad,color)=>{
+    c.beginPath()
+    for(const [a,b,w,d] of parts)c.rect(a-pad,b-pad,w+2*pad,d+2*pad)
+    c.fillStyle=color
+    c.fill()
+  }
+  layer(2,'#70462265')
+  layer(0,soil)
+  // Внутренняя кромка светлая только с солнечной стороны.
+  c.fillStyle='#fff3b94d'
+  c.fill()
+  c.translate(.9,1.3)
+  layer(0,soil)
+  c.translate(-.9,-1.3)
+  // На съездах плавно переходим от цвета проезжей части к тропинке.
+  const shade=c.createLinearGradient(0,mouth,0,mouth+19)
+  if(shade){
+    shade.addColorStop(0,street)
+    shade.addColorStop(.32,street)
+    shade.addColorStop(1,soil)
+    for(const [a,b,w] of parts)if(b===mouth){
+      c.fillStyle=shade
+      c.fillRect(a-2,b-2,w+4,11)
+      c.fillRect(a,b,w,19)
+    }
+  }
+  // Одно зерно на ячейку, сколько бы ветвей в ней ни сходилось.
+  const seen=new Set()
+  for(const [a,b,w,d] of parts){
+    for(let i=Math.floor(a/16);i*16<a+w;i++)for(let j=Math.floor(b/16);j*16<b+d;j++){
+      const u=i*16+noise(i,j)*12,v=j*16+noise(j,i)*12
+      if(u<a+3||u>a+w-3||v<b+2||v>b+d-2)continue
+      const key=i+','+j
+      if(seen.has(key))continue
+      seen.add(key)
+      const size=2+noise(i,j+3)*3
+      c.fillStyle='#633e203d';c.fillRect(u-2,v,size,1.6)
+      c.fillStyle='#fff8c97d';c.fillRect(u-2,v-1,size*.8,1)
+    }
+  }
+  c.restore()
+}
+
+export function village({c,s,upper,x0,w,road,waterline,each,put,region,noise,pasture,wharf,timber}){
   const {id}=s
   const [avenue,soil,width,step,bend]=lanes[id]
   const forest=id===2||id===4
   const shop=id===3
-  const cast=[]
+  const drive=33
+  const mouth=road+22
+  const cast=[],parts=[],details=[]
   const walk=(points,index,offset)=>{
     const size=index===10?40:37
     cast.push({move:promenade(points,16+index%5),id:index,size,offset})
@@ -26,44 +76,23 @@ export function village({c,s,upper,x0,w,road,waterline,each,put,region,noise,plo
   // Все участки и маршруты заданы в тех же координатах a,b, что и рельсы.
   const px=(a,b)=>a+crossX*b
   const plant=(index,a,b,size)=>put(index,px(a,b),b,size)
-  const yard=(a,b,w,d,shade=soil)=>{
-    plot(c,px(a,b),b,rect=>{
-      rect(0,0,w+6,d+6,'#69472635')
-      rect(0,0,w,d,shade)
-      rect(0,-d/2+1,w,2,'#fff0ae66')
-    })
-  }
+  const yard=(a,b,w,d)=>parts.push([a-w/2,b-d/2,w,d])
   // Смещаем опорный угол спрайта так, чтобы середина фасада совпала
   // с подходом от улицы. Ни высота крыши, ни ширина свеса сюда не входят.
-  function house(a,b,index,size){
+  function house(a,b,index,size,entry,storage=0){
     const town=index===5
     const f=footprint({name:town?'town':'regions',index,x:0,y:0,size})
     const edge=b-f.b1
     const x=px(a-(f.a0+f.a1)/2,edge)
     const depth=f.b1-f.b0
-    yard(a,b-depth/2,f.a1-f.a0+38,depth+30,shop?'#df9c59':'#d9ac64')
+    const half=(f.a1-f.a0)/2+19
+    const left=Math.min(a-half,entry-9)
+    parts.push([left,b-depth-15,a+Math.max(half,storage)-left,depth+30])
     if(town)put(index,x,edge,size)
     else region(index,x,edge,size)
   }
-  function path(a,b,length,breadth,across=false){
-    const x=px(a,b)
-    plot(c,x,b,rect=>{
-      const strip=(u,v,w,d,color)=>across?rect(v,u,d,w,color):rect(u,v,w,d,color)
-      strip(0,0,length,breadth+4,'#89642a77')
-      strip(0,0,length,breadth,soil)
-      strip(0,-breadth/2+1,length,2,'#fff3b94d')
-      // Мелкий щебень закреплён на земле даже при прокрутке камеры.
-      const mid=across?b:a,line=across?a:b
-      for(let j=Math.ceil((mid-length/2)/15);j*15<mid+length/2;j++){
-        const n=noise(j,line)
-        const u=j*15-mid,v=(noise(line,j)-.5)*(breadth-5)
-        strip(u,v,2+n*4,1.7,'#633e2040')
-        strip(u,v-1,2+n*3,1,'#fff8c994')
-      }
-    })
-  }
-  const spur=(a,b,end,breadth=18)=>path(a,(b+end)/2,Math.abs(end-b),breadth,true)
-  const walkBoard=(a,b,length,depth)=>wharf(c,px(a,b),b,length,depth)
+  const spur=(a,b,end,breadth=18)=>parts.push([a-breadth/2,Math.min(b,end),breadth,Math.abs(end-b)])
+  const walkBoard=(a,b,length,depth)=>details.push(()=>wharf(c,px(a,b),b,length,depth))
 
   // В Дуранго тропа до поворота проходит за верхним грузовым двором.
   const rear=upper-(id===4?173:246)
@@ -71,8 +100,7 @@ export function village({c,s,upper,x0,w,road,waterline,each,put,region,noise,plo
   const last=Math.ceil((x0+w-crossX*avenue+140)/300)*300
   function along(start,end,b){
     if(end<=start)return
-    path((start+end)/2,b,end-start,width)
-    if(shop)walkBoard((start+end)/2,b-35,end-start,25)
+    yard((start+end)/2,b,end-start,width)
   }
   along(first,bend+width/2,rear)
   along(bend-width/2,last,avenue)
@@ -95,8 +123,8 @@ export function village({c,s,upper,x0,w,road,waterline,each,put,region,noise,plo
     if(built){
       const index=shop?(Math.abs(i)%4===2?1:3):(id===1||id===5)&&i%2===0?1:5
       const porch=b-(shop?71:76+q*16)
-      house(a,porch,index,(index===5?106:130)+q*22)
-      spur(entry,b-(shop?47:width/2),porch-9)
+      house(a,porch,index,(index===5?106:130)+q*22,entry,shop?84:0)
+      spur(entry,b-(shop?46:0),porch-9)
       if(shop)plant(6,a+62,b-71,55)
       else {
         plant(id===4?1:2,a+77,porch,91)
@@ -129,6 +157,14 @@ export function village({c,s,upper,x0,w,road,waterline,each,put,region,noise,plo
   }
   // Дальние холмы и глубина застройки. Ряд прерывается у поперечного проезда.
   if(shop){
+    // Тротуар идёт кварталами. На пересечении песчаная улица доходит до
+    // проезжей части, а настил заканчивается по обе стороны от её кромки.
+    const block=step*2
+    for(let n=Math.floor((first-bend)/block);bend+n*block<last;n++){
+      const left=bend+n*block+(n?drive:width)/2
+      const right=bend+(n+1)*block-(n===-1?width:drive)/2
+      walkBoard((left+right)/2,(n<0?rear:avenue)-36,right-left,24)
+    }
     // Поперечные переулки соединяют ряды складов и несколько лавок.
     // Дальние кварталы уходят за обе кромки экрана.
     for(let k=0;k<=4;k++){
@@ -136,17 +172,18 @@ export function village({c,s,upper,x0,w,road,waterline,each,put,region,noise,plo
       const left=Math.max(k===0?0:-Infinity,Math.floor((x0-crossX*b-bend-250)/step))
       const right=Math.ceil((x0+w-crossX*b-bend+250)/step)
       if(right<=left)continue
-      path(bend+(left+right)*step/2,b,(right-left)*step,26)
+      yard(bend+(left+right)*step/2,b,(right-left)*step,26)
       for(let i=left;i<right;i++){
         const alley=bend+i*step,a=alley+step/2,q=noise(i,k+3)
-        if(i%2===0&&(i||k))spur(alley,b+10,k===0?avenue-46:b+165,33)
+        if(i%2===0&&(i||k))spur(alley,b,k===0?avenue:b+171,i===0?width:drive)
         if(!k&&i%2===0)plant(0,a,b+42,83)
         if(q<.18)plant(0,a,b-85,127)
-        else if(q<.4)timber(c,px(a,b-75),b-75)
+        else if(q<.4)details.push(()=>timber(c,px(a,b-75),b-75))
         else{
           const shopfront=q>.76
-          house(a,b-63,shopfront?3:1,138)
-          spur(a-(shopfront?0:47),b-12,b-64)
+          const entry=a-(shopfront?0:47)
+          house(a,b-63,shopfront?3:1,138,entry)
+          spur(entry,b,b-64)
         }
       }
     }
@@ -165,7 +202,7 @@ export function village({c,s,upper,x0,w,road,waterline,each,put,region,noise,plo
       if(i%8!==5)return
       const bank=waterline+200+riverOffset(x,id,-1)
       const a=x-28-crossX*(bank-26)
-      spur(a,road+29,bank-26,23)
+      spur(a,mouth,bank-26,23)
       if(bank-road>125)walk([[a,road+45,.8],[a,bank-53,1.4]],10,2)
     })
   }
@@ -175,19 +212,20 @@ export function village({c,s,upper,x0,w,road,waterline,each,put,region,noise,plo
     const court=road+232,sidewalk=road+65
     const from=Math.floor((x0-crossX*sidewalk-100)/spacing)*spacing
     const to=Math.ceil((x0+w-crossX*sidewalk+100)/spacing)*spacing
-    if(shop)walkBoard((from+to)/2,sidewalk,to-from,29)
-    else path((from+to)/2,sidewalk,to-from,22)
+    if(!shop)yard((from+to)/2,sidewalk,to-from,22)
     for(let i=Math.floor((x0-520)/spacing);i*spacing<x0+w+340;i++){
       const x=i*spacing
       const a=x-crossX*(road+173),side=a+spacing/2
       const door=a-21
-      spur(side,road+32,court+10,shop?33:23)
-      path((side+door-47)/2,court,side-door+66,20)
-      spur(door-46,court+9,road+306)
-      if(id===1)pasture(c,px(a,road+149),road+149,i)
+      const breadth=shop?drive:23
+      spur(side,mouth,court+10,breadth)
+      parts.push([door-55,court-10,side+breadth/2-door+55,20])
+      spur(door-46,court,road+306)
+      if(id===1)details.push(()=>pasture(c,px(a,road+149),road+149,i))
       if(shop){
+        walkBoard(a,sidewalk,spacing-drive,29)
         walkBoard(a,road+145,161,103)
-        if(i%3===1)timber(c,px(a,road+145),road+145)
+        if(i%3===1)details.push(()=>timber(c,px(a,road+145),road+145))
         else{
           plant(6,a-40,road+139,72)
           plant(6,a+22,road+152,68)
@@ -195,11 +233,11 @@ export function village({c,s,upper,x0,w,road,waterline,each,put,region,noise,plo
         }
       }
       if(id===5){
-        if(i%3===0)timber(c,px(a,road+144),road+144)
+        if(i%3===0)details.push(()=>timber(c,px(a,road+144),road+144))
         else for(const u of [-62,0,62])plant(2,a+u,road+144,84)
       }
       const index=shop?(i%3===0?1:3):i%3===0?1:5
-      house(door,road+310,index,index===5?118:146)
+      house(door,road+310,index,index===5?118:146,door-46,shop?104:0)
       plant(shop?6:2,a+61,road+302,shop?63:90)
       if(id===5)for(const u of [-75,0,75])plant(1,a+u,road+464,152)
       else if(shop)region(4,px(a,road+470),road+470,171)
@@ -208,5 +246,7 @@ export function village({c,s,upper,x0,w,road,waterline,each,put,region,noise,plo
         9+noise(i,17)*20)
     }
   }
+  dirt(c,parts,soil,noise,mouth,shop?'#ce8951':'#eaca85')
+  for(const paint of details)paint()
   return cast
 }
