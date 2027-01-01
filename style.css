@@ -227,16 +227,16 @@ header b{font:bold 16px Arial,sans-serif}
 .sheetFoot{flex-shrink:0}
 #ui.playing{pointer-events:none;user-select:none;--top:max(12px,env(safe-area-inset-top))}
 .playing button{pointer-events:auto}
-.playing .tools{flex-direction:column-reverse}
 .clockBox,.board,.where,#nav{position:absolute}
-.clockBox{top:var(--top);left:max(12px,env(safe-area-inset-left));text-align:center}
+.clockBox{top:var(--top);left:max(12px,env(safe-area-inset-left));display:grid;place-items:center;column-gap:12px}
+.clockBox .round{grid-area:1 / 2}
 .clock{height:clamp(65px,11.2vmin,104px);aspect-ratio:1;display:block;position:relative;border-radius:50%;background:radial-gradient(circle,#fff7d9 0 54%,transparent 55%),repeating-conic-gradient(#673819 0 2deg,#ffedba 2deg 30deg);border:6px ridge #ffc563;box-shadow:var(--brass)}
 .clockBox.modern .clock{border-color:#dce4de;background-color:#fff}
 .clock i,.clock em{position:absolute;left:calc(50% - 2px);width:4px;bottom:50%;height:40%;background:#a4331a;transform-origin:bottom;transform:rotate(var(--hand));border-radius:3px}
 .clock em{height:28%;transform:rotate(var(--hour));background:var(--ink)}
 .clock:after{content:"";width:10px;height:10px;position:absolute;left:calc(50% - 5px);top:calc(50% - 5px);background:#d28529;border-radius:50%}
 .clockBox b,.where,#nav{display:inline-flex;background:#174c47;color:#ffedb6;border:2px solid #ffcf70;box-shadow:var(--brass);border-radius:14px;font-weight:bold;align-items:center}
-.clockBox b{position:relative;padding:2px 9px;font:700 16px Arial;top:-5px}
+.clockBox b{position:relative;grid-area:2 / 1;padding:2px 9px;font:700 16px Arial;top:-5px;pointer-events:none}
 .board{
   top:var(--top);left:50%;transform:translateX(-50%);width:min(calc(100% - 216px),68%,650px);
   background:#133c3a;border-radius:16px;color:#fff5ca;border:3px ridge #f8c361;box-shadow:var(--brass);overflow:hidden
@@ -306,7 +306,7 @@ header b{font:bold 16px Arial,sans-serif}
   .btn.primary{padding-inline:21px}
   .ticket{padding:15px}
   .ticket.compact{padding:18px 14px}
-  .clockBox{left:7px}
+  .clockBox{left:7px;column-gap:9px}
   .clock{height:58px}
   .clockBox b{font-size:13px;padding:2px 6px}
   .playing .tools{right:7px}
@@ -341,27 +341,30 @@ header b{font:bold 16px Arial,sans-serif}
   .mission{width:40px;font-size:18px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.trip{display:none}}
+@media(min-width:761px) and (max-width:1023px){
+  .clock{height:clamp(62px,16vw - 60px,100px)}
+  .board{width:min(calc(68% - 28px),650px)}
+}
 @media(max-width:760px){
-  .board{width:calc(100% - 160px)}
+  .board{width:calc(100% - 196px);left:calc(50% + 30px)}
   .boardTitle{font-size:12px;letter-spacing:.05em}
   .railrow{font-size:13px;padding:5px 8px}
   .sheet .roll{padding-inline:10px}
 }
 @media(max-width:580px) and (min-height:506px){
-  .board{width:calc(100% - 16px)}
-  .boardTitle{min-height:54px;font-size:clamp(11px,3.1vw,14px)}
+  .board{width:calc(100% - 16px);left:50%}
+  .boardTitle{min-height:60px;font-size:clamp(11px,3.1vw,14px);padding-inline:112px 66px}
   .boardTitle span{display:none}
-  .playing .clockBox{display:flex;align-items:center;gap:2px;left:14px;top:calc(var(--top) + 8px);z-index:1}
-  .clockBox .clock{height:44px;border-width:3px}
-  .clockBox b{border:none;box-shadow:none;background:none;top:0;padding:0;font-size:12px}
-  .playing .tools{top:calc(var(--top) + 8px);right:14px;flex-direction:row;gap:8px}
+  .playing .clockBox{left:17px;top:calc(var(--top) + 9px);z-index:1}
+  .clockBox .clock{height:44px;border-width:3px;grid-area:1 / 1}
+  .clockBox b{grid-area:1 / 1;align-self:end;top:6px;padding:0 3px;font-size:11px;border-width:1px;box-shadow:0 1px 2px #281708}
+  .playing .tools{top:calc(var(--top) + 9px);right:17px}
   .railrow{grid-template-columns:31fr 44fr 25fr;font-size:clamp(11px,3.25vw,14px);padding:5px 6px}
   .railrow span{overflow-wrap:normal}
   .railrow span:last-child b{white-space:nowrap}
 }
 @media(max-width:400px) and (min-height:506px){
-  .playing .tools [data-act=audio]{display:none}
-  .boardTitle{padding-left:42px}
+  .boardTitle svg{display:none}
 }
 @media(max-width:510px){
   .sheet .roll{padding-inline:6px}
@@ -384,9 +387,9 @@ header b{font:bold 16px Arial,sans-serif}
   .sheet{gap:12px}
 }
 @media(max-height:505px){
-  .playing .tools{gap:9px}
-  .playing .round{width:41px;height:41px}
-  .board{width:min(620px,calc(100% - 158px))}
+  .playing .round{width:44px;height:44px}
+  .clockBox .clock{height:50px}
+  .board{width:min(620px,calc(100% - 194px));left:clamp(50%,calc(50% + 26px),max(50%,433px))}
   .boardTitle{min-height:27px;font-size:11px;letter-spacing:.06em}
   .railrow{min-height:31px;font-size:clamp(11px,2.1vw,14px);padding:3px 7px}
   .railrow span{display:block}
@@ -396,7 +399,7 @@ header b{font:bold 16px Arial,sans-serif}
 }
 @media(max-width:520px) and (max-height:505px){
   .boardTitle span{display:none}
-  .board{width:calc(100% - 126px)}
+  .board{width:calc(100% - 182px);left:calc(50% + 26px)}
   .railrow{grid-template-columns:1fr 1fr;gap:2px}
   .railrow span:nth-child(2){grid-row:2;grid-column:1/-1}
   .clockBox .clock{height:45px}
@@ -636,13 +639,13 @@ header b{font:bold 16px Arial,sans-serif}
 
 /* Общая иллюстрация. Оставляем свободными топку, ходовую часть и часы вокзала. */
 #ui.menu{background-position:center 95%;padding-bottom:max(env(safe-area-inset-bottom),3vh)}
-.menu .brand{margin-left:18vw}
+.menu .brand{align-self:center}
 .menu .brand h1{font-size:min(12.5vw,12.3vh,144px)}
 .menuButtons{align-self:flex-end;margin-right:3.8vw}
 .menu .primary{min-width:clamp(235px,29vw,360px)}
 @media (min-aspect-ratio:6/5) and (min-height:506px){
   #ui.menu{padding-block:max(2.2vh,env(safe-area-inset-top)) max(2.4vh,env(safe-area-inset-bottom))}
-  .menu .brand{display:grid;grid-template-columns:1fr 1fr;gap:0 25px;margin-left:7vw}
+  .menu .brand{display:grid;grid-template-columns:auto auto;gap:0 25px}
   .menu .era{justify-self:end;margin:0;align-self:center}
   .menu .ribbon{justify-self:start;margin:0 0 0 10px;padding:5px 1.25em;font-size:clamp(12px,1.7vh,18px)}
   .menu .brand h1{grid-area:2 / 1 / 3 / 3;font-size:min(10.3vw,11.6vh,145px)}
@@ -663,7 +666,6 @@ header b{font:bold 16px Arial,sans-serif}
     background:url('./assets/cover.webp') 27% 50% / cover no-repeat;
     mask-image:linear-gradient(transparent,#000 9%)
   }
-  .menu .brand{margin-left:0}
   .menu .brand h1{font-size:min(14vw,10.5vh)}
   .menuButtons{align-self:center;margin-right:0}
 }
@@ -685,14 +687,12 @@ header b{font:bold 16px Arial,sans-serif}
   .menu .secondary{min-height:44px;font-size:clamp(13px,3.8vw,18px);padding:9px 2.6vw}
 }
 @media (max-height:505px){
-  .menu .brand{margin-left:10vw}
   .menuButtons{margin-right:2vw}
   .menu .secondary{padding-inline:10px}
   .menu .primary{min-width:190px}
 }
 @media (min-aspect-ratio:8/5){
   #ui.menu{background-position:center 54%}
-  .menu .brand{margin-left:-13vw}
   .menu .brand h1{font-size:min(5.55vw,9.6vh,135px)}
   .menuButtons{align-self:center;margin-right:2vw}
   .menu .primary{min-width:clamp(180px,16vw,310px)}
@@ -700,7 +700,6 @@ header b{font:bold 16px Arial,sans-serif}
 }
 @media (min-aspect-ratio:8/5) and (max-height:505px){
   #ui.menu{background-position:center 62%}
-  .menu .brand{margin-left:-15vw}
   .menu .brand h1{font-size:5.4vw}
   .menu .ribbon{font-size:12px;margin-top:3px}
   .menuButtons{display:flex;gap:10px;align-items:center}
@@ -764,7 +763,6 @@ header b{font:bold 16px Arial,sans-serif}
 }
 @media (max-height:505px){
   .language{font-size:14px;padding-inline:4px;top:10px;left:9px}
-  .menu .brand{margin-left:0}
   .menu .era{font-size:11px}
   .menu .primary{font-size:21px}
   .finale header .era{font-size:11px;padding-block:3px}

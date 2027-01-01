@@ -24,7 +24,7 @@ At Ellicott’s Mills, two trains share one switch. Open **Timetable** before yo
 | **Oncoming** | Keep Track 1 clear. Use switch B to direct an arriving train toward the platforms. |
 | A departure city | Set switch E for the city. When the signal turns green, tap **Dispatch** before the deadline. |
 
-Tap the **Timetable** heading to freeze the clock and see the whole shift. Tap the station clock to pause. On a large layout, drag the view or use the slider. Its end buttons jump to the platforms and the entrance.
+Tap the **Timetable** heading to freeze the clock and see the whole shift. To pause, tap the clock in the upper left or the pause button beside it. The speaker in the upper right toggles sound. On a large layout, drag the view or use the slider. Its end buttons jump to the platforms and the entrance.
 
 An engine’s whistle announces its arrival. A faster train can enter second and reach its switch first. Check the countdown when two whistles sound close together. Tap the locomotive drawing before a shift to compare the eight models as you discover them.
 

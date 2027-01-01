@@ -171,10 +171,13 @@ async function start(){
   play()
 }
 function play(){
-  show('playing',`<div class="clockBox ${level.station.id>5?'modern':''}"><button class="clock" data-act="pause" aria-label="${tx.pauseClock}"><i></i><em></em></button><b id="time"></b></div>
+  show('playing',`<div class="clockBox ${level.station.id>5?'modern':''}">
+    <button class="clock" data-act="pause" aria-label="${tx.pauseClock}"><i></i><em></em></button>
+    <b id="time"></b>${round('pause','pause',tx.pause)}
+  </div>
   <div class="board"><button class="boardTitle" data-act="sheet">${icon('book')}${scheduleTitle}<span> · ${shiftTitle(level)}</span></button>
     <div id="rows"></div>
-  </div><div class="tools">${audioButton()}${round('pause','pause',tx.pause)}</div>
+  </div><div class="tools">${audioButton()}</div>
   <div class="where">${level.station.name} <span>· ${level.station.year}</span></div>
   <div id="nav"></div>`,true)
   field.hud={board:ui.querySelector('.board'),where:ui.querySelector('.where'),nav:$('nav')}
