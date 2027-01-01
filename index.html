@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#114840">
+  <title>Паровозы · Эпоха пара</title>
+  <link rel="preload" as="image" href="./assets/cover.webp">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main id="app" aria-label="Паровозы">
+    <section id="surface" hidden>
+      <canvas id="field" aria-label="Станция. Перемещайте карту пальцем или мышью."></canvas>
+      <div id="levers"></div>
+    </section>
+    <section id="ui"></section>
+    <div id="notice" role="status"></div>
+    <noscript>Включите JavaScript для запуска игры. Enable JavaScript to play. JavaScript zum Spielen aktivieren. Activa JavaScript para jugar. Activez JavaScript pour jouer.</noscript>
+  </main>
+  <script type="module" src="./game/app.mjs"></script>
+</body>
+</html>

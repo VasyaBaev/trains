@@ -1,0 +1,17 @@
+.tmp/
+.env*
+!.env.example
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+*.local
+*.log
+*.pem
+*.key
+*.pfx
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

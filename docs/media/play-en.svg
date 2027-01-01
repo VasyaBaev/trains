@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="308" height="62" viewBox="0 0 308 62">
+  <rect x="2" y="4" width="304" height="57" rx="26" fill="#683419"/>
+  <rect x="3" y="2" width="302" height="54" rx="25" fill="#134f46" stroke="#ffcf73" stroke-width="3"/>
+  <circle cx="37" cy="29" r="17" fill="#da481b" stroke="#ffcf73" stroke-width="2"/>
+  <path fill="#fff9d4" d="M33 20v18l13-9Z"/>
+  <text x="172" y="36" font-family="Georgia,serif" font-weight="bold" text-anchor="middle" font-size="21" fill="#fff2ca">Play in your browser</text>
+</svg>

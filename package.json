@@ -1,0 +1,14 @@
+{
+  "name": "parovozy",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node tooling/serve.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "build": "node tooling/export.mjs"
+  }
+}
